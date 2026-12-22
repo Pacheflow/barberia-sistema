@@ -49,6 +49,7 @@ services:
       # El proveedor de IA se configura en Configuración → IA; esto es el respaldo.
       OPENROUTER_API_TOKEN: ${OPENROUTER_API_TOKEN:-}
       BARBERIA_CATALOGO: "on"
+      SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
       BARBERIA_AGENT: "on"
       BARBERIA_SIMULATOR: "off"
       BARBERIA_META_SIMULATOR: "off"

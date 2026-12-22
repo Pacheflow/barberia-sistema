@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
+import { tieneModulo } from "@/server/planes/modulos";
 import { encolarDespacho } from "@/server/dispatch/outbox";
 import { iniciarWorker, programarTanda } from "@/server/dispatch/worker";
 
@@ -22,6 +23,8 @@ export async function despacharAlCerebro(
   messageId: string
 ): Promise<void> {
   try {
+    // Parte 4 — Sin WhatsApp con IA en el plan, nadie automático contesta.
+    if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return;
     const [conv] = await getDb()
       .select({
         aiEnabled: schema.conversation.aiEnabled,

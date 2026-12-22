@@ -5,6 +5,6 @@ export const dynamic = "force-dynamic";
 
 export default async function AgentPage() {
   // Parte 3 — lo que el rol no puede usar no existe (404).
-  await exigirCapacidad("config");
+  await exigirCapacidad("config.ia");
   return <AgentClient />;
 }

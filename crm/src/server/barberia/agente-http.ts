@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 import { z } from "zod";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { apiError } from "@/lib/api";
 import { CatalogoError } from "@/lib/barberia-error";
@@ -18,6 +19,8 @@ export function agenteHandler(route: string, id?: string) {
         const org = await resolveInstanceOrg();
         if (!org)
             return apiError(409, "no_org", "Instalación no preparada");
+        if (!(await tieneModulo(org, "whatsapp_ia")))
+            return moduloApagado();
         try {
             if (req.method === "GET") {
                 const c = contextoCanal.parse(Object.fromEntries(new URL(req.url).searchParams));

@@ -19,11 +19,11 @@ export const dynamic = "force-dynamic";
  * mientras no haya nada guardado.
  */
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   return Response.json(await vistaAjustesIa(session.organizationId));
 });
 
-export const PUT = withPermiso("config", async (session, req: Request) => {
+export const PUT = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, aiSettingsPutSchema);
   if (!body.ok) return body.response;
 
@@ -44,7 +44,7 @@ export const PUT = withPermiso("config", async (session, req: Request) => {
   return Response.json(await vistaAjustesIa(session.organizationId));
 });
 
-export const DELETE = withPermiso("config", async (session) => {
+export const DELETE = withPermiso("config.ia", async (session) => {
   await deleteAiCredential(session.organizationId);
   return Response.json(await vistaAjustesIa(session.organizationId));
 });

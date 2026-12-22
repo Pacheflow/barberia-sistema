@@ -10,6 +10,7 @@ import { enabledChannels } from "@/server/channels/enabled";
 import { navKicker } from "@/lib/channels";
 import { avisoIaDe } from "@/server/ai/aviso";
 import { AvisoIaBanner } from "@/components/avisos/aviso-ia";
+import { modulosDe } from "@/server/planes/modulos";
 
 export default async function AppLayout({
   children,
@@ -19,7 +20,7 @@ export default async function AppLayout({
   // Parte 2 — Lo que sigue no depende entre sí: va en paralelo (antes, cuatro
   // esperas en fila en cada navegación). La sesión de Better Auth ya está
   // memorizada por `getSessionOrNull`: no se vuelve a leer.
-  const [branding, authSession, { apariencia }, aviso] = await Promise.all([
+  const [branding, authSession, { apariencia }, aviso, modulos] = await Promise.all([
     getBranding(session.organizationId),
     sesionDeAuth(),
     // 062 — Para el botón de sol y luna: salta a la pareja del tema actual.
@@ -28,6 +29,8 @@ export default async function AppLayout({
     // bot roto. Se resuelve en el servidor y en el layout para que se vea desde
     // CUALQUIER pantalla, no solo desde el panel de un contacto (#85).
     avisoIaDe(session.organizationId),
+    // Parte 4 — qué módulos tiene el plan del negocio (plan × rol en el menú).
+    modulosDe(session.organizationId),
   ]);
 
   return (
@@ -43,7 +46,7 @@ export default async function AppLayout({
       // Qué módulos opcionales existen se decide en el servidor y baja por
       // prop, igual que los canales de la Bandeja. El nav es un componente de
       // cliente: no puede —ni debe— leer variables de entorno.
-      agenda={agendaEnabled()} barberia={catalogoEnabled()}
+      agenda={agendaEnabled()} barberia={catalogoEnabled()} modulos={modulos}
       kicker={navKicker([...enabledChannels()])}
       aviso={<AvisoIaBanner aviso={aviso} />}
     >

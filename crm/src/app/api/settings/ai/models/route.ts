@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * guardada). Un proveedor que no publica la lista no es un error: se dice
  * (`soportado: false`) y el modelo se escribe a mano.
  */
-export const POST = withPermiso("config", async (session, req: Request) => {
+export const POST = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, aiModelsSchema);
   if (!body.ok) return body.response;
 

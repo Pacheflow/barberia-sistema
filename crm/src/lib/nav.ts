@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { canConfigure } from "@/lib/auth/roles";
 import { puede, rolLegible as rolLegibleDePermisos } from "@/lib/auth/permisos";
+import { permitido } from "@/lib/planes/modulos";
 
 /**
  * #87 — El modelo del menú, separado del componente que lo pinta.
@@ -53,7 +54,10 @@ export function appNavGroups({
   agenda = false,
   barberia = false,
   role,
+  modulos,
 }: {
+  /** Parte 4 — los módulos del plan del negocio (plan × rol). */
+  modulos?: readonly string[];
   /** 015 — "Citas" solo existe si esta instancia encendió la agenda. */
   agenda?: boolean;
   barberia?: boolean;
@@ -62,7 +66,7 @@ export function appNavGroups({
 }): NavGroup[] {
   // Parte 3 — lo que el rol no puede usar no aparece.
   const trabajo: NavItem[] = [
-    ...(puede(role, "whatsapp") ? [{ href: "/inbox", label: "Bandeja", icon: Inbox, badge: true }] : []),
+    ...(permitido(role, "whatsapp", modulos) ? [{ href: "/inbox", label: "Bandeja", icon: Inbox, badge: true }] : []),
     ...(puede(role, "agenda.operar") ? [{ href: "/contacts", label: "Contactos", icon: Users }] : []),
   ];
   if(barberia&&canConfigure(role))trabajo.unshift({href:"/",label:"Inicio",icon:ChartColumn});
@@ -72,8 +76,8 @@ export function appNavGroups({
   if (agenda && puede(role, "agenda.todas")) trabajo.push({ href: "/bookings", label: "Citas", icon: CalendarDays });
 
   const agente: NavItem[] = [];
-  // Un miembro del equipo no puede hacer ninguno de los pasos de la guía.
-  if (canConfigure(role)) {
+  // Parte 4 — Agente y Laboratorio son del módulo de IA del plan.
+  if (permitido(role, "config.ia", modulos)) {
     agente.push(
       { href: "/agent", label: "Agente", icon: Sparkles },
       { href: "/lab", label: "Laboratorio", icon: FlaskConical }
@@ -101,7 +105,10 @@ export function agendaNav({
   agenda = false,
   role,
   clientes = "Clientes",
+  modulos,
 }: {
+  /** Parte 4 — los módulos del plan del negocio (plan × rol). */
+  modulos?: readonly string[];
   agenda?: boolean;
   role?: string | null;
   /** Fase 5 — el nombre de quien viene, según el rubro. */
@@ -112,7 +119,7 @@ export function agendaNav({
   if (puede(role, "agenda.operar")) principales.push({ href: "/", label: "Inicio", icon: House });
   if (agenda && puede(role, "agenda.operar")) principales.push({ href: "/bookings", label: todo ? "Agenda" : "Mi agenda", icon: CalendarDays });
   if (puede(role, "agenda.operar")) principales.push({ href: "/contacts", label: puede(role, "clientes.todos") ? clientes : `Mis ${clientes.toLowerCase()}`, icon: UserRound });
-  if (puede(role, "whatsapp")) principales.push({ href: "/inbox", label: "WhatsApp", icon: MessageCircle, badge: true });
+  if (permitido(role, "whatsapp", modulos)) principales.push({ href: "/inbox", label: "WhatsApp", icon: MessageCircle, badge: true });
   return { principales, ajustes: ajustesDe(role) };
 }
 
@@ -151,31 +158,42 @@ export type SettingsSection = {
  */
 export function settingsSections({
   barberia = false,
+  role = "owner",
+  modulos,
+  superadmin = false,
 }: {
   barberia?: boolean;
+  /** Parte 4 — plan × rol: lo que el plan no incluye no aparece. */
+  role?: string | null;
+  modulos?: readonly string[];
+  /** Parte 4 — la pantalla Plataforma, solo para el superadministrador. */
+  superadmin?: boolean;
 }): SettingsSection[] {
+  const ve = (c: Parameters<typeof permitido>[1]) => permitido(role, c, modulos);
   const canales: SettingsLink[] = [];
-  canales.push({ href: "/settings/whatsapp", label: "WhatsApp" });
+  if (ve("config.whatsapp")) canales.push({ href: "/settings/whatsapp", label: "WhatsApp" });
 
   // #85 — el proveedor de IA se configura aquí; el entorno queda de respaldo.
-  const agente: SettingsLink[] = [{ href: "/settings/ai", label: "IA" }];
+  const agente: SettingsLink[] = ve("config.ia") ? [{ href: "/settings/ai", label: "IA" }] : [];
 
   const negocio: SettingsLink[] = [
     ...(barberia ? [{href: "/settings/barberos", label: "Barberos"}, {href: "/settings/servicios", label: "Servicios"}, {href: "/settings/horarios", label: "Horarios"}] : []),
     { href: "/settings/branding", label: "Marca" },
     // 062 — Tema, letra, tamaño y densidad (cada quien la suya).
     { href: "/settings/appearance", label: "Apariencia" },
-    { href: "/settings/templates", label: "Plantillas" },
+    ...(ve("config.whatsapp") ? [{ href: "/settings/templates", label: "Plantillas" }] : []),
     // 049 — lo que el equipo inserta con «/atajo» en la Bandeja.
-    { href: "/settings/quick-replies", label: "Respuestas rápidas" },
+    ...(ve("whatsapp") ? [{ href: "/settings/quick-replies", label: "Respuestas rápidas" }] : []),
     { href: "/settings/team", label: "Usuarios" },
   ];
 
-  return [
+  const secciones: SettingsSection[] = [
     { title: "Canales", links: canales },
     { title: "Agente", links: agente },
     { title: "Negocio", links: negocio },
   ];
+  if (superadmin) secciones.push({ title: "Plataforma", links: [{ href: "/settings/plataforma", label: "Planes y negocios" }] });
+  return secciones.filter((x) => x.links.length > 0);
 }
 
 /** Activa si la ruta es la entrada o cuelga de ella (`/inbox/cv_123`). */

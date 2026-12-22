@@ -1,5 +1,6 @@
 import { apiError } from "@/lib/api";
-import { requireBotKey } from "@/server/bot/auth";
+import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { agendaDisabledResponse, agendaEnabled } from "@/server/agenda/flag";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +21,9 @@ export async function GET(req: Request) {
   if (!agendaEnabled()) return agendaDisabledResponse();
   const denied = requireBotKey(req);
   if (denied) return denied;
+  // Sin WhatsApp con IA en el plan, para Nea la agenda «no existe».
+  const org = await resolveInstanceOrg();
+  if (org && !(await tieneModulo(org, "whatsapp_ia"))) return moduloApagado();
   return apiError(
     409,
     "barber_agenda_pending",

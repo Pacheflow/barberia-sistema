@@ -1650,3 +1650,35 @@ export const auditLog = pgTable("audit_log", {
   detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 }, (t) => [index("audit_log_org_created_idx").on(t.organizationId, t.createdAt)]);
+
+/**
+ * Parte 4 — Los planes que se venden. Son datos, no código: nombre, módulos y
+ * límites se editan desde la pantalla Plataforma. Un límite en null es «sin
+ * límite». Los módulos van completos en cada plan (acumulativos por
+ * convención, no por herencia: cada plan se puede ajustar suelto).
+ */
+export const plan = pgTable("plan", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  position: integer("position").notNull(),
+  modules: jsonb("modules").$type<string[]>().notNull().default([]),
+  maxProfessionals: integer("max_professionals"),
+  maxUsers: integer("max_users"),
+  aiMessagesPerMonth: integer("ai_messages_per_month"),
+  broadcastsPerMonth: integer("broadcasts_per_month"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+/**
+ * Parte 4 — El plan de cada negocio y sus módulos «a medida» (prendidos a
+ * mano por el superadministrador encima del plan). Bajar de plan no borra
+ * datos: solo deja de mostrar lo que el plan nuevo no incluye.
+ */
+export const organizationPlan = pgTable("organization_plan", {
+  organizationId: text("organization_id").primaryKey().references(() => organization.id, { onDelete: "cascade" }),
+  planId: text("plan_id").notNull().references(() => plan.id),
+  extraModules: jsonb("extra_modules").$type<string[]>().notNull().default([]),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+});

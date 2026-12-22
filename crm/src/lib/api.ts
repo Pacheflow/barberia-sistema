@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { CambioDeContrasenaPendiente, requireSession, UnauthorizedError, type SessionContext } from "@/lib/auth/session";
 import { puede, type Capacidad } from "@/lib/auth/permisos";
+import { moduloDeCapacidad } from "@/lib/planes/modulos";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 
 /** Respuesta de error estándar de la API interna (contrato api.md). */
 export function apiError(
@@ -50,14 +52,20 @@ export function sinPermiso(): Response {
 /**
  * Parte 3 — `withAuth` + la capacidad que la ruta exige (ver
  * `src/lib/auth/permisos.ts`). Sin ella, 403 antes de tocar nada.
+ *
+ * Parte 4 — Plan × rol: si la capacidad pertenece a un módulo que el plan del
+ * negocio no incluye, la ruta responde 404 vacío, como si no existiera (antes
+ * que el 403 del rol: no hay nada que revelar sobre ella).
  */
 export function withPermiso<Args extends unknown[]>(
   capacidad: Capacidad,
   handler: (session: SessionContext, ...args: Args) => Promise<Response>
 ): (...args: Args) => Promise<Response> {
-  return withAuth(async (session, ...args: Args) =>
-    puede(session.role, capacidad) ? handler(session, ...args) : sinPermiso()
-  );
+  return withAuth(async (session, ...args: Args) => {
+    const modulo = moduloDeCapacidad(capacidad);
+    if (modulo && !(await tieneModulo(session.organizationId, modulo))) return moduloApagado();
+    return puede(session.role, capacidad) ? handler(session, ...args) : sinPermiso();
+  });
 }
 
 /** Parsea el body JSON con un esquema Zod; inválido → Response 422. */

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * el modo agencia: los webhooks de plantillas no siguen el override de
  * callback (limitación de Meta documentada en el README).
  */
-export const POST = withPermiso("config", async (session) => {
+export const POST = withPermiso("config.whatsapp", async (session) => {
   try {
     const updated = await syncTemplates(session.organizationId);
     return Response.json({ ok: true, updated });

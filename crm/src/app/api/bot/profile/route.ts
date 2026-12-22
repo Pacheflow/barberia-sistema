@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { serializeBotProfile, type BotLlm } from "@/server/bot/profile";
 import { resolveAiProvider } from "@/lib/ai/provider";
@@ -21,6 +22,7 @@ export async function GET(req: Request) {
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
 
   const db = getDb();
   const profiles = await db

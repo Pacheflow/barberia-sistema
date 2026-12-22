@@ -1,6 +1,7 @@
 import { count, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
+import { PLAN_POR_DEFECTO } from "@/server/planes/modulos";
 
 /** Etapas sembradas del pipeline (US2). */
 const SEED_STAGES: { name: string; kind: "open" | "won" | "lost" }[] = [
@@ -54,6 +55,12 @@ export async function onUserCreated(userId: string, userName: string) {
     await tx.insert(schema.agentProfile).values({
       id: newId("agentProfile"),
       organizationId: orgId,
+    });
+    // Parte 4 — Todo negocio nace con el plan por defecto; el superadmin lo
+    // cambia desde Plataforma.
+    await tx.insert(schema.organizationPlan).values({
+      organizationId: orgId,
+      planId: PLAN_POR_DEFECTO,
     });
   });
 }

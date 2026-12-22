@@ -19,7 +19,7 @@ const bodySchema = z.object({
   respuesta: z.string().trim().min(1).max(4000),
 });
 
-export const POST = withPermiso("config", async (session, req: Request) => {
+export const POST = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, bodySchema);
   if (!body.ok) return body.response;
 

@@ -7,7 +7,7 @@ import { scoped } from "@/lib/db/tenant";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   const db = getDb();
   const entries = await db
     .select()
@@ -30,7 +30,7 @@ const createSchema = z
     }),
   ]);
 
-export const POST = withPermiso("config", async (session, req: Request) => {
+export const POST = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
 

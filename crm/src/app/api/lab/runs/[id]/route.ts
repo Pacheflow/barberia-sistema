@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 type Params = { params: Promise<{ id: string }> };
 
-export const GET = withPermiso("config", async (session, _req: Request, ctx: Params) => {
+export const GET = withPermiso("config.ia", async (session, _req: Request, ctx: Params) => {
   const { id } = await ctx.params;
   const db = getDb();
   const runs = await db

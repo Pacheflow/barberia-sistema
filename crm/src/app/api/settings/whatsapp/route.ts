@@ -19,7 +19,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.whatsapp", async (session) => {
   const creds = await getCredentialsByOrg(session.organizationId);
   if (!creds) return Response.json({ connection: null });
   return Response.json({
@@ -49,7 +49,7 @@ const putSchema = z.object({
  * guardada y es válida: se avisa en `webhook` y la tarjeta del webhook ofrece
  * reintentar (o pegar la URL a mano, que sigue a la vista).
  */
-export const PUT = withPermiso("config", async (session, req: Request) => {
+export const PUT = withPermiso("config.whatsapp", async (session, req: Request) => {
   const body = await parseBody(req, putSchema);
   if (!body.ok) return body.response;
 
@@ -93,7 +93,7 @@ export const PUT = withPermiso("config", async (session, req: Request) => {
  * borra la bandeja: las conversaciones son de la organización, no de la
  * conexión. Idempotente: sin conexión responde 200 igual.
  */
-export const DELETE = withPermiso("config", async (session) => {
+export const DELETE = withPermiso("config.whatsapp", async (session) => {
   const creds = await getCredentialsByOrg(session.organizationId);
   if (creds) {
     await unregisterWebhookForNumber({

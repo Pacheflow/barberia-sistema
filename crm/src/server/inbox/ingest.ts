@@ -7,6 +7,7 @@ import { scoped } from "@/lib/db/tenant";
 import { normalizeMx } from "@/lib/meta/client";
 import { publish } from "@/server/events/bus";
 import { getCredentialsByPhoneNumberId } from "@/server/whatsapp/credentials";
+import { tieneModulo } from "@/server/planes/modulos";
 import { ensureAssetAvailable } from "@/server/whatsapp/media";
 import type { Channel } from "@/lib/channels";
 import type {
@@ -283,6 +284,9 @@ export async function processMessagesValue(value: WebhookValue, verified = false
   }
 
   const organizationId = credentials.organizationId;
+  // Parte 4 — Sin bandeja de WhatsApp en el plan, el evento se descarta: no
+  // se guarda ni se reintenta.
+  if (!(await tieneModulo(organizationId, "bandeja"))) return;
 
   for (const msg of value.messages ?? []) {
     if (!SUPPORTED_TYPES.has(msg.type) && !BUTTON_REPLY_TYPES.has(msg.type)) {
@@ -345,6 +349,8 @@ export async function processEchoesValue(value: WebhookValue): Promise<void> {
     );
     return;
   }
+
+  if (!(await tieneModulo(credentials.organizationId, "bandeja"))) return;
 
   // Meta documenta `message_echoes`; parser tolerante a `messages` (R1).
   const echoes = value.message_echoes ?? value.messages ?? [];

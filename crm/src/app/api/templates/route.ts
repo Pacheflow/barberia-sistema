@@ -35,7 +35,7 @@ const createSchema = z.object({
   examples: z.array(z.string().trim().max(200)).max(10).optional(),
 });
 
-export const POST = withPermiso("config", async (session, req: Request) => {
+export const POST = withPermiso("config.whatsapp", async (session, req: Request) => {
   const body = await parseBody(req, createSchema);
   if (!body.ok) return body.response;
 

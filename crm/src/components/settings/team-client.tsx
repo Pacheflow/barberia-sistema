@@ -62,6 +62,10 @@ function textoAuditoria(a: Auditoria): string {
     case "user.password_reset": return `${quien} generó una contraseña temporal nueva para ${aQuien}`;
     case "user.password_changed": return `${aQuien} cambió su contraseña`;
     case "team.policy_changed": return `${quien} ${d.professionalsSeeOthers ? "encendió" : "apagó"} «Los profesionales ven la grilla de los demás»`;
+    // Parte 4 — cambios hechos desde Plataforma.
+    case "plan.changed": return `${quien} cambió el plan del negocio: ${String(d.from)} → ${String(d.to)}`;
+    case "plan.modules_changed": return `${quien} cambió los módulos a medida del negocio`;
+    case "plan.definition_changed": return `${quien} editó el plan ${String(d.plan)}`;
     default: return a.action;
   }
 }

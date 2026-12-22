@@ -232,6 +232,13 @@
       "when": 1797730319659,
       "tag": "0032_roles_equipo",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797943815444,
+      "tag": "0033_planes",
+      "breakpoints": true
     }
   ]
 }

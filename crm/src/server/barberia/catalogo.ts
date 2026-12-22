@@ -1,7 +1,9 @@
 import { publish } from "@/server/events/bus";
 import { CatalogoError } from "@/lib/barberia-error";
 import { materializarBloqueosGenerales } from "./bloqueos";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
+import { planDe } from "@/server/planes/modulos";
+import { MENSAJE_TOPE_PROFESIONALES } from "@/lib/planes/modulos";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { newId } from "@/lib/db/ids";
@@ -55,14 +57,25 @@ async function asignar(tx: Tx, org: string, kind: "professional" | "service", id
   if (kind === "professional") await tx.update(schema.service).set({version: sql`${schema.service.version} + 1`, updatedAt: now}).where(scoped(schema.service.organizationId, org, inArray(schema.service.id, cambios)));
   else await tx.update(schema.professional).set({version: sql`${schema.professional.version} + 1`, updatedAt: now}).where(scoped(schema.professional.organizationId, org, inArray(schema.professional.id, cambios)));
 }
+async function revisarTopeProfesionales(tx: Tx, org: string, tope: number, id?: string) {
+  const [fila] = await tx.select({ n: sql<number>`count(*)::int` }).from(schema.professional).where(scoped(schema.professional.organizationId, org, id ? and(eq(schema.professional.active, true), ne(schema.professional.id, id)) : eq(schema.professional.active, true)));
+  if ((fila?.n ?? 0) >= tope) throw new CatalogoError(409, "plan_limit", MENSAJE_TOPE_PROFESIONALES);
+}
 export async function guardarProfesional(org: string, input: ProfessionalInput, id?: string, expectedVersion?: number) {
   const materializados:string[]=[];
+  const tope=(await planDe(org)).limites.maxProfessionals;
   const saved=await transaccion(org, async tx => {
     if (id) {
       const [actual] = await tx.select().from(schema.professional).where(scoped(schema.professional.organizationId, org, eq(schema.professional.id, id)));
       revisarVersion(actual, expectedVersion);
+      // Parte 4 — El tope solo frena ACTIVAR a alguien: tras bajar de plan,
+      // los que ya estaban activos se siguen editando.
+      if (input.active && !actual?.active && tope !== null) await revisarTopeProfesionales(tx, org, tope, id);
       await tx.update(schema.professional).set({name: input.name, active: input.active, version: sql`${schema.professional.version} + 1`, updatedAt: new Date()}).where(scoped(schema.professional.organizationId, org, eq(schema.professional.id, id)));
     } else {
+      // Parte 4 — Tope de profesionales activos del plan. La fila del negocio
+      // ya está bloqueada (`transaccion`): dos altas a la vez no lo pasan.
+      if (input.active && tope !== null) await revisarTopeProfesionales(tx, org, tope);
       id = newId("professional");
       await tx.insert(schema.professional).values({id, organizationId: org, name: input.name, active: input.active});
     }

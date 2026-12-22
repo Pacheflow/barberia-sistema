@@ -51,7 +51,7 @@ describe("versión de la app", () => {
     // corre la versión anterior mientras el código y el CHANGELOG hablan de
     // la nueva.
     const compose = readFileSync(path.join(RAIZ, "docker-compose.yml"), "utf8");
-    const imagen = compose.match(/image:\s*\S+:\$\{VOCERO_CRM_VERSION:-([^}\s]+)\}/);
+    const imagen = compose.match(/image:\s*\S+:\$\{BARBERIA_CRM_VERSION:-([^}\s]+)\}/);
     expect(imagen?.[1]).toBe(pkg.version);
   });
 

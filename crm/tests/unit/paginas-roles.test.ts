@@ -37,8 +37,8 @@ describe("cada pantalla pide su capacidad", () => {
   const PAGINAS: [string, string][] = [
     ["src/app/(app)/settings/layout.tsx", 'exigirCapacidad("config")'],
     ["src/app/(app)/inbox/page.tsx", 'exigirCapacidad("whatsapp")'],
-    ["src/app/(app)/agent/page.tsx", 'exigirCapacidad("config")'],
-    ["src/app/(app)/lab/page.tsx", 'exigirCapacidad("config")'],
+    ["src/app/(app)/agent/page.tsx", 'exigirCapacidad("config.ia")'],
+    ["src/app/(app)/lab/page.tsx", 'exigirCapacidad("config.ia")'],
     ["src/app/(app)/bookings/page.tsx", 'if(!puede(session.role,"agenda.operar"))notFound();'],
     ["src/app/(app)/contacts/page.tsx", 'if(!puede(session.role,"agenda.operar"))notFound();'],
     ["src/app/(app)/contacts/[id]/page.tsx", "if(soloPro&&!rows.length)notFound();"],

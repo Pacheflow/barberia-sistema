@@ -11,7 +11,7 @@ Versión actual: **v0.3**, con las Partes 1 a 3 del plan (diseño Piedra, rendim
 | [`crm/`](crm/) | El panel web: agenda, clientes, cobros, Inicio, WhatsApp (bandeja), configuración y equipo. Next.js + PostgreSQL. |
 | [`nea/`](nea/) | La IA que atiende por WhatsApp y opera la agenda con el contrato `barberia_agenda_v1`. Python + FastAPI. |
 | [`infra/`](infra/) | Docker Compose del entorno «producción local» (panel + IA + base propia en el puerto 3800). |
-| [`docs/`](docs/) | Estado del proyecto, decisiones, roles y accesos, contrato entre el panel y Nea. |
+| [`docs/`](docs/) | Estado del proyecto, decisiones, roles y accesos, [planes y módulos](docs/planes.md), contrato entre el panel y Nea. |
 | [`scripts/qa/`](scripts/qa/) | Ayudantes de prueba (datos, capturas, mediciones, e2e en navegador). Sin credenciales. |
 
 ## Probar la versión estable (producción local)

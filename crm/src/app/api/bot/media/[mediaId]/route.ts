@@ -1,4 +1,5 @@
 import { apiError } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { getCredentialsByOrg } from "@/server/whatsapp/credentials";
 import { downloadGraphMedia, MediaFetchError } from "@/server/whatsapp/media";
@@ -26,6 +27,7 @@ export async function GET(
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
   const creds = await getCredentialsByOrg(organizationId);
   if (!creds) {
     return apiError(409, "no_connection", "WhatsApp no está conectado");

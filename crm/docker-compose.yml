@@ -17,7 +17,7 @@
 # Lo que construyes queda en tu máquina con este mismo nombre de imagen. En un
 # fork con cambios propios usa siempre --build (o cambia `image:` por un
 # nombre tuyo): sin él, Compose puede correr la imagen oficial en vez de tus
-# cambios. Otra versión publicada: VOCERO_CRM_VERSION=X.Y.Z en tu .env.
+# cambios. La imagen es local (barberia-crm); BARBERIA_CRM_VERSION cambia su etiqueta.
 #
 # 2.0 — El agente (Nea) es un servicio al lado del CRM, sobre la MISMA base
 # en su esquema `nea`, y se levanta con todo lo demás. El CRM le despacha cada
@@ -39,7 +39,7 @@
 # ============================================================
 services:
   app:
-    image: ghcr.io/kevinrivm/vocero-crm:${VOCERO_CRM_VERSION:-2.5.0}
+    image: barberia-crm:${BARBERIA_CRM_VERSION:-0.3.0}
     build: .
     restart: unless-stopped
     environment:

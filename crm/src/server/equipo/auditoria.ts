@@ -15,7 +15,11 @@ export type AccionAuditoria =
   | "user.access_restored"
   | "user.password_reset"
   | "user.password_changed"
-  | "team.policy_changed";
+  | "team.policy_changed"
+  // Parte 4 — Plataforma (superadministrador).
+  | "plan.changed"
+  | "plan.modules_changed"
+  | "plan.definition_changed";
 
 type Db = ReturnType<typeof getDb>;
 type Escritor = Pick<Db, "insert">;

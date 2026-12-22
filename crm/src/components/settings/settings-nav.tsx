@@ -17,11 +17,17 @@ import { settingsSections } from "@/lib/nav";
  */
 export function SettingsNav({
   barberia = false,
+  role,
+  modulos,
+  superadmin = false,
 }: {
   barberia?: boolean;
+  role: string;
+  modulos: readonly string[];
+  superadmin?: boolean;
 }) {
   const pathname = usePathname();
-  const sections = settingsSections({ barberia });
+  const sections = settingsSections({ barberia, role, modulos, superadmin });
   return (
     <nav
       aria-label="Ajustes"

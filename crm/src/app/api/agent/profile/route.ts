@@ -15,7 +15,7 @@ import { getBrainHealth } from "@/server/bot/status";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   const db = getDb();
   const rows = await db
     .select()
@@ -60,7 +60,7 @@ const putSchema = z.object({
     .optional(),
 });
 
-export const PUT = withPermiso("config", async (session, req: Request) => {
+export const PUT = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, putSchema);
   if (!body.ok) return body.response;
 

@@ -28,6 +28,8 @@ const MATRIZ: Record<Capacidad, { owner: boolean; admin: boolean; recepcion: boo
   estadisticas: { owner: true, admin: true, recepcion: false, profesional: false },
   plan: { owner: true, admin: false, recepcion: false, profesional: false },
   "negocio.borrar": { owner: true, admin: false, recepcion: false, profesional: false },
+  "config.whatsapp": { owner: true, admin: true, recepcion: false, profesional: false },
+  "config.ia": { owner: true, admin: true, recepcion: false, profesional: false },
 };
 
 describe("Parte 3 — matriz de permisos", () => {

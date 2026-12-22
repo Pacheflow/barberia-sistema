@@ -1,3 +1,4 @@
+import { tieneModulo } from "@/server/planes/modulos";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
@@ -75,6 +76,11 @@ export async function prepareSend(
   /** 024: quién escribe (la extensión humana era de Instagram y Messenger, ya podados). */
   _aiGenerated: boolean = false
 ): Promise<SendTarget> {
+  // Parte 4 — Sin bandeja en el plan (Básico) no sale ningún WhatsApp, por
+  // ningún camino: este es el único punto de salida.
+  if (!(await tieneModulo(organizationId, "bandeja"))) {
+    throw new SendError("not_connected", "El plan de este negocio no incluye WhatsApp");
+  }
   const db = getDb();
   const rows = await db
     .select({

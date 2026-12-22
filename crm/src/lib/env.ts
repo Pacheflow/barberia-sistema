@@ -65,6 +65,9 @@ export const envSchema = z.object({
   MEDIA_BUCKET_REGION: z.string().default("auto"),
   MEDIA_BUCKET_KEY_ID: z.string().optional(),
   MEDIA_BUCKET_SECRET: z.string().optional(),
+  // Parte 4: correos (separados por coma) que ven la pantalla Plataforma
+  // (planes y negocios). Sin la variable, nadie la ve.
+  SUPERADMIN_EMAILS: z.string().optional(),
   NODE_ENV: z.string().default("development"),
 });
 
