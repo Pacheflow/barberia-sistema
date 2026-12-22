@@ -1,0 +1,49 @@
+name: CI
+
+# Las cuatro verificaciones del panel en cada pull request y en cada push a
+# main y develop: typecheck, lint, tests y build.
+on:
+  pull_request:
+  push:
+    branches: [main, develop]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  crm:
+    name: crm · typecheck · lint · test · build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crm
+    env:
+      BARBERIA_CATALOGO: "on"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: crm/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: crm/pnpm-lock.yaml
+      - name: install
+        run: pnpm install --frozen-lockfile
+      # Corren aunque uno falle: una sola vuelta trae la lista completa.
+      - name: typecheck
+        run: pnpm typecheck
+      - name: lint
+        if: ${{ !cancelled() }}
+        run: pnpm lint
+      - name: test
+        if: ${{ !cancelled() }}
+        run: pnpm test
+      - name: build
+        if: ${{ !cancelled() }}
+        run: pnpm build

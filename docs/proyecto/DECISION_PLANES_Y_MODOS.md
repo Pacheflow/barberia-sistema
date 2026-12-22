@@ -1,0 +1,11 @@
+> Contexto vigente: esta decisión conserva el alcance comercial previsto. Los cuatro roles están implementados en Vocero, pero no equivalen a planes, suscripciones o un interruptor comercial entregados. Consultar el estado actual; esta revisión no cambia precios ni autoriza servicios externos.
+
+# Decisión aprobada: planes y modos
+Una instalación, una barbería y varios profesionales. No se implementan licencias, suscripciones, facturación ni un SaaS en Fase5.
+Plan Básico: catálogo, barberos, horarios, agenda/reservas, clientes, atenciones, cobros y estadísticas; atención manual desde WhatsApp Business y registro manual en CRM. No requiere contratar IA.
+Plan IA: añade respuestas, consultas de catálogo/disponibilidad, reservas confirmadas, reprogramación/cancelación propias autorizadas y handoff.
+Futuro modo Manual / IA activa: solo negocios con habilitación comercial IA; validar en backend antes de cualquier automatización, no solo en UI. El interruptor futuro podrá pausar temporalmente. No se implementa ahora; el agent_profile.enabled heredado no es licencia comercial ni autorización de suscripción.
+Pendientes comerciales: precios definitivos, modalidad de facturación y periodicidad, medición y límites de llamadas/tokens, coste/retención de consumo desconocido y reintentos, política de excedentes/notificaciones/topes, suspensión y reactivación, titularidad de credenciales y privacidad. No se fijan tarifas ni precios codificados.
+Medición F5 distinguirá proveedor/modelo, uso real reportado/simulado/desconocido, operación única y conversación/org; no guardará texto como registro financiero. Futuras cuotas deben consultar esa fuente y aplicarse antes de llamadas y mutaciones, sin tratar llamadas fallidas de coste desconocido como gratuitas.
+Proveedor/modelo configurables. OpenAI-compatible existente; cambio futuro a Claude mediante gateway compatible o adaptador de Llm con pruebas, sin afirmar soporte nativo Anthropic ni calidad no medida. No duplicar dos integraciones ahora.
+Antes de comercializar: revisión visual F3/F4 y Figma, evaluación pagada autorizada con modelo real/español, Fase6 oficial WhatsApp, permisos/identidad/correlación de botones, políticas y soporte/mantenimiento. Fase5 no prueba entrega comercial ni licencia.

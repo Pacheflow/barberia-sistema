@@ -1,0 +1,50 @@
+/** HTTP real, solo app/base de desarrollo aislada. Sin reservas nuevas. */
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import postgres from "postgres";
+const base=process.env.E2E_BASE_URL||"http://app:3000",origin="http://127.0.0.1:3400",root="/api/barberia/v1";
+const uri=new URL(process.env.DATABASE_URL||"");if(uri.hostname!=="postgres"||uri.pathname!=="/barberia_dev")throw Error("Base no autorizada");
+const db=postgres(uri.toString(),{connection:{TimeZone:"UTC"},onnotice:()=>{}}),checks=[];let cookie="",org,p,s,memberId;
+const api=async(path,method="GET",body,c=cookie,o=origin)=>{const res=await fetch(base+path,{method,headers:{cookie:c,origin:o,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});let data;try{data=await res.json();}catch{data=null;}return{status:res.status,data,headers:res.headers};};
+const login=async(email,password)=>{const r=await api("/api/auth/sign-in/email","POST",{email,password},"");assert.equal(r.status,200);return r.headers.getSetCookie().map(v=>v.split(";")[0]).join("; ");};
+const test=async(name,fn)=>{await fn();checks.push(name);};
+const suffix=randomUUID(),weekly=Array.from({length:7},(_,d)=>d===0?[]:[{start:540,end:720},{start:780,end:1080}]);
+let day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Asuncion",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(Date.now()+2*86400000));if(new Date(day).getUTCDay()===0)day=new Date(Date.parse(day)+86400000).toISOString().slice(0,10);
+const get=async()=>{const r=await api(root+"/schedules");assert.equal(r.status,200);return r.data;};
+const save=async(patch)=>{const h=await get();return api(root+"/schedules","PUT",{professionalId:null,expectedRevision:h.policy.revision,hoursMode:"custom",weekly,...patch});};
+try{
+ cookie=await login(process.env.OWNER_EMAIL,process.env.OWNER_PASSWORD);
+ const [m]=await db`select m.organization_id from member m join "user" u on u.id=m.user_id where u.email=${process.env.OWNER_EMAIL}`;org=m.organization_id;
+ await test("anónimo sin acceso",async()=>{assert.equal((await api(root+"/schedules","GET",undefined,"")).status,401);});
+ await test("leer política persistente y semana",async()=>{const h=await get();assert.equal(h.policy.timezone,"America/Asuncion");assert.equal(h.shop.length,7);assert.equal(h.policy.mode,"transition");});
+ await test("guardar horario general con descansos y política",async()=>{const r=await save({policy:{stepMinutes:15,minNoticeMinutes:0,maxDaysAhead:30}});assert.equal(r.status,200);assert.deepEqual(r.data.shop,weekly);});
+ await test("rechazar solapes y conservar guardado",async()=>{assert.equal((await save({weekly:Array.from({length:7},()=>[{start:600,end:660},{start:650,end:720}])})).status,422);assert.deepEqual((await get()).shop,weekly);});
+ await test("Origin ajeno rechazado",async()=>{assert.equal((await api(root+"/schedules","PUT",{},cookie,"https://ajeno.example")).status,403);});
+ await test("versión obsoleta 409",async()=>{assert.equal((await api(root+"/schedules","PUT",{professionalId:null,expectedRevision:1,hoursMode:"custom",weekly})).status,409);});
+ await test("carrera HTTP de configuración: un ganador",async()=>{const h=await get();const input={professionalId:null,expectedRevision:h.policy.revision,hoursMode:"custom",weekly};const r=await Promise.all([api(root+"/schedules","PUT",input),api(root+"/schedules","PUT",input)]);assert.deepEqual(r.map(r=>r.status).sort(),[200,409]);});
+ await test("crear fixtures catálogo mediante API existente",async()=>{let r=await api(root+"/professionals","POST",{name:`F2 HTTP ${suffix}`,serviceIds:[]});assert.equal(r.status,201);p=r.data.id;r=await api(root+"/services","POST",{name:`F2 HTTP servicio ${suffix}`,priceAmount:"60000",durationMinutes:45,bufferAfterMinutes:15,countsAsHaircut:true,isComplimentary:false,professionalIds:[p]});assert.equal(r.status,201);s=r.data.id;});
+ const query=()=>`${root}/availability?${new URLSearchParams({serviceId:s,from:day,to:day})}`;
+ await test("herencia y disponibilidad completa con precio/margen",async()=>{const r=await api(query());assert.equal(r.status,200);assert.equal(r.data.range.complete,true);assert.ok(r.data.options.length>0);assert.equal(r.data.options[0].priceAmount,"60000");assert.equal(r.data.options[0].bufferAfterMinutes,15);assert.deepEqual(r.data.options[0].professionals.map(p=>p.id),[p]);});
+ await test("custom vacío significa cerrado",async()=>{assert.equal((await save({professionalId:p,weekly:Array.from({length:7},()=>[])})).status,200);assert.equal((await api(query())).data.options.length,0);});
+ await test("horario personalizado intersectado con local",async()=>{assert.equal((await save({professionalId:p,weekly:Array.from({length:7},()=>[{start:600,end:660}])})).status,200);const r=await api(query());assert.equal(r.data.options.length,1);assert.equal(r.data.options[0].startTime,"10:00");});
+ await test("restaurar herencia explícita",async()=>{assert.equal((await save({professionalId:p,hoursMode:"inherit",weekly:Array.from({length:7},()=>[])})).status,200);assert.ok((await api(query())).data.options.length>1);});
+ const exception=async(pro,mode,intervals,method="PUT")=>{const h=await get();return api(root+"/exceptions",method,{professionalId:pro,expectedRevision:h.policy.revision,day,...(method==="DELETE"?{}:{mode,intervals,reason:"Prueba HTTP descartable"})});};
+ await test("día libre individual persistente",async()=>{assert.equal((await exception(p,"closed",[])).status,200);assert.equal((await api(query())).data.options.length,0);assert.ok((await get()).exceptions.some(e=>e.professionalId===p&&e.day===day));});
+ await test("editar excepción individual sin ampliar local",async()=>{assert.equal((await exception(p,"replace",[{start:0,end:1440}])).status,200);const r=await api(query());assert.equal(r.data.options[0].startTime,"09:00");});
+ await test("retirar excepción restaura semana",async()=>{assert.equal((await exception(p,"closed",[],"DELETE")).status,200);assert.ok((await api(query())).data.options.length>0);});
+ await test("excepción general cierra todos",async()=>{assert.equal((await exception(null,"closed",[])).status,200);assert.equal((await api(query())).data.options.length,0);assert.equal((await exception(null,"closed",[],"DELETE")).status,200);});
+ await test("profesional inactivo no se ofrece y estado persiste",async()=>{let c=(await api(root+"/professionals")).data,pro=c.professionals.find(v=>v.id===p);let r=await api(`${root}/professionals/${p}`,"PATCH",{name:pro.name,serviceIds:[s],active:false,expectedVersion:pro.version});assert.equal(r.status,200);assert.equal((await api(query())).data.options.length,0);c=(await api(root+"/professionals")).data;pro=c.professionals.find(v=>v.id===p);assert.equal(pro.active,false);r=await api(`${root}/professionals/${p}`,"PATCH",{name:pro.name,serviceIds:[s],active:true,expectedVersion:pro.version});assert.equal(r.status,200);});
+ await test("servicio inactivo no ofrece capacidad y conserva asignación",async()=>{let c=(await api(root+"/services")).data,ss=c.services.find(v=>v.id===s);const payload={name:ss.name,priceAmount:ss.priceAmount,durationMinutes:ss.durationMinutes,bufferAfterMinutes:ss.bufferAfterMinutes,countsAsHaircut:ss.countsAsHaircut,isComplimentary:ss.isComplimentary,professionalIds:[p],active:false,expectedVersion:ss.version};assert.equal((await api(`${root}/services/${s}`,"PATCH",payload)).status,200);assert.equal((await api(query())).status,422);c=(await api(root+"/services")).data;ss=c.services.find(v=>v.id===s);assert.equal((await api(`${root}/services/${s}`,"PATCH",{...payload,active:true,expectedVersion:ss.version,priceAmount:"65000",durationMinutes:60,bufferAfterMinutes:0})).status,200);});
+ await test("cambio de precio/duración se refleja desde PostgreSQL",async()=>{const r=await api(query());assert.equal(r.status,200);assert.ok(r.data.options.length>0);assert.equal(r.data.options[0].priceAmount,"65000");assert.equal(r.data.options[0].durationMinutes,60);assert.equal(r.data.options[0].bufferAfterMinutes,0);});
+ await test("rango parcial e inexistente rechazados",async()=>{for(const q of [`serviceId=${s}&from=${day}`,`serviceId=${s}&from=2026-02-30&to=2026-02-30`])assert.equal((await api(`${root}/availability?${q}`)).status,422);});
+ await test("el motor de agenda viejo no existe (podado)",async()=>{assert.equal((await api("/api/calendar/availability")).status,404);});
+ await test("el endpoint viejo de reservas no existe (podado)",async()=>{assert.equal((await api("/api/bookings","POST",{kind:"block",startUtc:new Date(Date.now()+86400000).toISOString(),durationMinutes:30})).status,404);});
+ const email=`f2-member-${suffix}@barberia.local`,password=randomUUID()+randomUUID();
+ await test("miembro real sin permiso para consultar/guardar horarios",async()=>{assert.equal((await api("/api/settings/team","POST",{name:"F2 miembro de prueba",email,password})).status,201);const [u]=await db`select id from "user" where email=${email}`;memberId=u.id;const c=await login(email,password);assert.equal((await api(root+"/schedules","GET",undefined,c)).status,403);assert.equal((await api(root+"/exceptions","PUT",{},c)).status,403);assert.equal((await api(query(),"GET",undefined,c)).status,403);});
+ await test("sin reservas nuevas en la base persistente",async()=>{const [r]=await db`select count(*)::int as n from booking where organization_id=${org}`;assert.equal(r.n,0);});
+ console.log(JSON.stringify({suite:"fase2-http",passed:checks.length,checks}));
+}finally{
+ if(org&&p){await db`delete from schedule_day_override where organization_id=${org} and professional_id=${p}`;await db`delete from schedule_weekly_interval where organization_id=${org} and professional_id=${p}`;await db`delete from professional_service where organization_id=${org} and professional_id=${p}`;if(s)await db`delete from service where organization_id=${org} and id=${s}`;await db`delete from professional where organization_id=${org} and id=${p}`;}
+ if(memberId)await db`delete from "user" where id=${memberId}`;
+ await db.end();
+}

@@ -1,0 +1,19 @@
+import {horarioInput,semanaVacia} from "@/lib/barberia-horarios";
+import {describe,it,expect} from "vitest";
+import {accionReservaInput,bloqueoInput,clienteInput,crearReservaInput,finalizarReservaInput,instanteSchema,jsonCanonico,moverReservaInput,ofertaInput,rangoReservas} from "@/lib/barberia-reservas";
+const key="7aad5fc4-e7ac-4b66-b25e-7383c3a44a2b",token="a".repeat(64);
+describe("reservas: contratos estrictos",()=>{
+ it("creación admite únicamente cliente/oferta/operación",()=>{expect(crearReservaInput.parse({contactId:"c",offerToken:token,operationKey:key})).toEqual({contactId:"c",offerToken:token,operationKey:key});});
+ it.each(["priceAmount","durationMinutes","professionalId","organizationId","status","source","scheduledAt"])("rechaza campo arbitrario %s",field=>{expect(crearReservaInput.safeParse({contactId:"c",offerToken:token,operationKey:key,[field]:100}).success).toBe(false);});
+ it.each(["2030-01-01T09:00","2030-02-30T12:00:00Z","2030-01-01T12:00:00.500Z","2030-01-01T12:00:30Z"])("rechaza instante inválido %s",v=>{expect(instanteSchema.safeParse(v).success).toBe(false);});
+ it("acepta offset explícito y minuto exacto",()=>{expect(instanteSchema.safeParse("2030-01-01T09:00:00-03:00").success).toBe(true);});
+ it("mover exige versión y no cambia servicio",()=>{expect(moverReservaInput.safeParse({offerToken:token,operationKey:key}).success).toBe(false);expect(moverReservaInput.safeParse({offerToken:token,operationKey:key,expectedVersion:1,serviceId:"nuevo"}).success).toBe(false);});
+ it("oferta distingue propósito y versión",()=>{expect(ofertaInput.safeParse({startUtc:"2030-01-01T12:00:00Z",bookingId:"b"}).success).toBe(false);expect(ofertaInput.safeParse({startUtc:"2030-01-01T12:00:00Z",serviceId:"s"}).success).toBe(true);});
+ it("operaciones requieren clave UUID y versión positiva",()=>{expect(accionReservaInput.safeParse({operationKey:"1",expectedVersion:1}).success).toBe(false);expect(accionReservaInput.safeParse({operationKey:key,expectedVersion:0}).success).toBe(false);});
+ it("no permite finalización sin extremos reales",()=>{expect(finalizarReservaInput.safeParse({operationKey:key,expectedVersion:1}).success).toBe(false);});
+ it("bloqueo positivo acotado y referencias sin repetición",()=>{const b={target:"selected",professionalIds:["p"],startUtc:"2030-01-01T12:00:00Z",endUtc:"2030-01-01T13:00:00Z",operationKey:key};expect(bloqueoInput.safeParse(b).success).toBe(true);expect(bloqueoInput.safeParse({...b,endUtc:b.startUtc}).success).toBe(false);expect(bloqueoInput.safeParse({...b,professionalIds:["p","p"]}).success).toBe(false);expect(bloqueoInput.safeParse({...b,endUtc:"2030-03-01T13:00:00Z"}).success).toBe(false);expect(bloqueoInput.safeParse({...b,target:"all"}).success).toBe(false);});
+ it("cliente manual sin teléfono y sin campos internos",()=>{expect(clienteInput.parse({name:" Cliente "})).toEqual({name:"Cliente",phone:""});expect(clienteInput.safeParse({name:"Cliente",waIdentity:"otra"}).success).toBe(false);});
+ it("rangos no son parciales ni se truncan",()=>{expect(rangoReservas.safeParse({from:"2030-01-01"}).success).toBe(false);expect(rangoReservas.safeParse({from:"2030-01-01",to:"2030-01-08"}).success).toBe(false);expect(rangoReservas.safeParse({from:"2030-01-01",to:"2030-01-07"}).success).toBe(true);});
+ it("editar política desde cliente anterior no resetea tolerancia nueva",()=>{const r=horarioInput.parse({professionalId:null,expectedRevision:1,hoursMode:"custom",weekly:semanaVacia(),policy:{stepMinutes:15,minNoticeMinutes:0,maxDaysAhead:30}});expect(r.policy?.noShowGraceMinutes).toBeUndefined();});
+ it("hash canónico no depende del orden de claves",()=>{expect(jsonCanonico({z:[1,{b:true,a:"uno"}],a:1})).toBe(jsonCanonico({a:1,z:[1,{a:"uno",b:true}]}));expect(jsonCanonico({a:1})).not.toBe(jsonCanonico({a:"1"}));});
+});

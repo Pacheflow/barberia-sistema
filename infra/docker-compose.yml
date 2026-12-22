@@ -1,0 +1,106 @@
+# Barberia System — entorno «producción local»: panel (crm), IA (nea) y PostgreSQL.
+#
+# Corre la versión de `main` en http://localhost:3800, con SU PROPIA base de
+# datos (volumen pg_data). El desarrollo usa otro entorno y otra base, así que
+# lo que se rompa programando no toca lo que se está probando acá.
+#
+# Uso (desde esta carpeta):
+#   cp .env.example .env      # y completar los secretos
+#   docker compose up -d --build
+#
+# Ojo: entrar por http://localhost:3800, no por 127.0.0.1 (el login valida el origen).
+name: barberia-sistema
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: barberia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en infra/.env}
+      POSTGRES_DB: barberia
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U barberia -d barberia]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  crm:
+    image: barberia-sistema/crm:local
+    pull_policy: never
+    build:
+      context: ../crm
+      dockerfile: Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    environment:
+      APP_BASE_URL: http://localhost:${CRM_PORT:-3800}
+      DATABASE_URL: postgresql://barberia:${POSTGRES_PASSWORD:?}@postgres:5432/barberia
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Falta BETTER_AUTH_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Falta ENCRYPTION_KEY}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:?Falta META_WEBHOOK_VERIFY_TOKEN}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      BOT_API_KEY: ${BOT_API_KEY:?Falta BOT_API_KEY}
+      BRAIN_DISPATCH_URL: http://nea:8000/vocero/dispatch
+      BRAIN_HEALTH_URL: http://nea:8000/health
+      # El proveedor de IA se configura en Configuración → IA; esto es el respaldo.
+      OPENROUTER_API_TOKEN: ${OPENROUTER_API_TOKEN:-}
+      BARBERIA_CATALOGO: "on"
+      BARBERIA_AGENT: "on"
+      BARBERIA_SIMULATOR: "off"
+      BARBERIA_META_SIMULATOR: "off"
+      WA_MOCK_ENABLED: "false"
+      TZ: UTC
+    ports:
+      - 127.0.0.1:${CRM_PORT:-3800}:3000
+    networks: [default, salida]
+    volumes:
+      - crm_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nea:
+    image: barberia-sistema/nea:local
+    pull_policy: never
+    build:
+      context: ../nea
+      dockerfile: Dockerfile
+      args:
+        NEA_VERSION: ${NEA_VERSION:-0.3.0}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    environment:
+      CRM_BASE_URL: http://crm:3000
+      CRM_BOT_API_KEY: ${BOT_API_KEY:?}
+      DATABASE_URL: postgresql://barberia:${POSTGRES_PASSWORD:?}@postgres:5432/barberia
+      DATABASE_SCHEMA: nea
+      AGENT_TIMEZONE: America/Asuncion
+      # Números que la IA puede contestar mientras se prueba (separados por coma).
+      ALLOWED_WA_IDS: ${ALLOWED_WA_IDS:-}
+      # Sin clave propia: Nea usa el proxy de IA del CRM (/api/bot/llm).
+      LLM_API_KEY: ""
+      LLM_MODEL: ${LLM_MODEL:-gpt-5.4-mini}
+      LLM_PROVIDER_LABEL: crm-proxy
+      BARBERIA_SIMULATOR: "false"
+      TZ: UTC
+    networks: [default, salida]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      crm:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  crm_data:
+
+networks:
+  default:
+    internal: true
+  salida:
+    driver: bridge

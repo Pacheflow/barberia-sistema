@@ -1,0 +1,50 @@
+/** Solo base descartable propia: nunca ejecutar sobre barberia_dev. */
+import assert from "node:assert/strict";
+import {randomUUID} from "node:crypto";
+import {getSql} from "@/lib/db";
+import {guardarHorario,guardarExcepcion,leerHorarios,consultarDisponibilidad} from "@/server/barberia/horarios";
+import {horarioInput,excepcionInput,semanaVacia} from "@/lib/barberia-horarios";
+const url=new URL(process.env.DATABASE_URL||"");
+if(url.hostname!=="postgres"||!["/barberia_fase2_test","/barberia_fase3_test_final"].includes(url.pathname))throw Error("Exige base descartable barberia_fase2_test");
+const db=getSql(),org=`f2_${randomUUID()}`,org2=`f2_${randomUUID()}`,p=randomUUID(),p2=randomUUID(),foreign=randomUUID(),s=randomUUID();
+const results:string[]=[];
+const test=async(name:string,fn:()=>Promise<void>)=>{await fn();results.push(name);};
+const code=(e:unknown)=>(e as {code?:string;cause?:{code?:string}})?.code??(e as {cause?:{code?:string}})?.cause?.code;
+const insert=(id:string,pro:string,start:string,duration=30,kind="block",buffer=0,organization=org)=>db`insert into booking(id,organization_id,agenda_version,professional_id,kind,origin,scheduled_at,duration_minutes,ends_at_utc,occupied_until_utc,buffer_after_minutes) values(${id},${organization},2,${pro},${kind},'legacy_import',${start}::timestamp,${duration},${start}::timestamp+${duration}*interval '1 minute',${start}::timestamp+${duration+buffer}*interval '1 minute',${buffer})`;
+try{
+ await db`insert into organization(id,name,slug,created_at) values(${org},'Pruebas descartables',${org},now()),(${org2},'Otro negocio',${org2},now())`;
+ await db`insert into barber_agenda_policy(organization_id,mode) values(${org},'transition'),(${org2},'transition')`;
+ await db`insert into professional(id,organization_id,name) values(${p},${org},'Uno'),(${p2},${org},'Dos'),(${foreign},${org2},'Ajeno')`;
+ await db`insert into service(id,organization_id,name,price_amount,duration_minutes,counts_as_haircut) values(${s},${org},'Corte',50000,30,true)`;
+ await db`insert into professional_service(organization_id,professional_id,service_id) values(${org},${p},${s}),(${org},${p2},${s})`;
+ const start="2030-01-02 12:00:00";
+ await test("insertar ocupación válida",async()=>{await insert("base"+org,p,start,30,"session");});
+ await test("solape mismo profesional rechazado",async()=>{await assert.rejects(insert(randomUUID(),p,start),e=>code(e)==="23P01");});
+ await test("inicio distinto que cruza rechazado",async()=>{await assert.rejects(insert(randomUUID(),p,"2030-01-02 12:15:00"),e=>code(e)==="23P01");});
+ await test("límite exacto [inicio,fin) permitido",async()=>{await insert(randomUUID(),p,"2030-01-02 12:30:00");});
+ await test("dos profesionales simultáneos permitidos",async()=>{await insert(randomUUID(),p2,start);});
+ await test("bloque compite con sesión",async()=>{await assert.rejects(insert(randomUUID(),p,"2030-01-02 12:10:00",30,"session"),e=>code(e)==="23P01");});
+ await test("margen también ocupa",async()=>{await insert(randomUUID(),p,"2030-01-03 12:00:00",30,"block",15);await assert.rejects(insert(randomUUID(),p,"2030-01-03 12:30:00"),e=>code(e)==="23P01");await insert(randomUUID(),p,"2030-01-03 12:45:00");});
+ await test("FK tenant rechaza profesional ajeno",async()=>{await assert.rejects(insert(randomUUID(),foreign,"2030-01-04 12:00:00"),e=>code(e)==="23503");});
+ await test("recurso inexistente no elude exclusión",async()=>{await assert.rejects(insert(randomUUID(),"inexistente","2030-01-04 12:00:00"),e=>code(e)==="23503");});
+ await test("recurso nulo rechazado",async()=>{await assert.rejects(db`insert into booking(id,organization_id,agenda_version,kind,scheduled_at,duration_minutes) values(${randomUUID()},${org},2,'block',now(),30)`,e=>code(e)==="23514");});
+ await test("extremos inconsistentes rechazados",async()=>{await assert.rejects(db`update booking set occupied_until_utc=scheduled_at where id=${"base"+org}`,e=>code(e)==="23514");});
+ await test("estado arbitrario no libera capacidad",async()=>{await assert.rejects(db`update booking set status='desconocido' where id=${"base"+org}`,e=>code(e)==="23514");});
+ await test("no convertir real a prueba",async()=>{await assert.rejects(db`update booking set is_test=true where id=${"base"+org}`,e=>code(e)==="23514");});
+ await test("escritor legacy cerrado en transición",async()=>{await assert.rejects(db`insert into booking(id,organization_id,kind,scheduled_at,duration_minutes) values(${randomUUID()},${org},'block',now(),30)`,e=>code(e)==="23514");});
+ await test("V2 cerrado en modo legacy",async()=>{await db`update barber_agenda_policy set mode='legacy' where organization_id=${org2}`;await assert.rejects(insert(randomUUID(),foreign,"2030-01-04 12:00:00",30,"block",0,org2),e=>code(e)==="23514");});
+ await test("índice legacy sigue evitando comienzos idénticos",async()=>{await db`insert into booking(id,organization_id,kind,scheduled_at,duration_minutes) values(${randomUUID()},${org2},'block','2030-01-05 12:00:00',30)`;await assert.rejects(db`insert into booking(id,organization_id,kind,scheduled_at,duration_minutes) values(${randomUUID()},${org2},'block','2030-01-05 12:00:00',30)`,e=>code(e)==="23505");});
+ await test("carrera de dos conexiones: exactamente un ganador",async()=>{const r=await Promise.allSettled([insert(randomUUID(),p,"2030-01-06 12:00:00",60),insert(randomUUID(),p,"2030-01-06 12:15:00",60)]);assert.equal(r.filter(r=>r.status==="fulfilled").length,1);assert.ok(r.some(r=>r.status==="rejected"&&code(r.reason)==="23P01"));});
+ const weekly=Array.from({length:7},()=>[{start:540,end:720},{start:780,end:1080}]);
+ const save=async(pro:string|null,w=weekly,hoursMode:"inherit"|"custom"="custom")=>{const h=await leerHorarios(org);return guardarHorario(org,horarioInput.parse({professionalId:pro,weekly:w,hoursMode,expectedRevision:h.policy.revision}));};
+ // Las ocupaciones de prueba 2030 se preservan; todas caben en 09:00-18:00 Asunción.
+ await test("persistir semana general y revision",async()=>{const h=await save(null);assert.deepEqual(h.shop,weekly);assert.equal(h.policy.revision,2);});
+ await test("custom vacío rechaza cambio que afecte cita confirmada",async()=>{await assert.rejects(save(p,semanaVacia()));});
+ await test("concurrencia configuración rechaza versión obsoleta",async()=>{const h=await leerHorarios(org);const input=horarioInput.parse({professionalId:null,weekly,hoursMode:"custom",expectedRevision:h.policy.revision});const r=await Promise.allSettled([guardarHorario(org,input),guardarHorario(org,input)]);assert.equal(r.filter(r=>r.status==="fulfilled").length,1);});
+ await test("horario ajeno rechazado",async()=>{await assert.rejects(save(foreign));});
+ await test("excepción guarda, edita y retira sin borrar citas",async()=>{let h=await leerHorarios(org);await guardarExcepcion(org,excepcionInput.parse({professionalId:null,expectedRevision:h.policy.revision,day:"2030-02-01",mode:"closed",intervals:[],reason:"Prueba"}));h=await leerHorarios(org);assert.equal(h.exceptions.length,1);await guardarExcepcion(org,{professionalId:null,expectedRevision:h.policy.revision,day:"2030-02-01"},true);assert.equal((await leerHorarios(org)).exceptions.length,0);});
+ await test("excepción que excluye cita rechazada y rollback",async()=>{const h=await leerHorarios(org);await assert.rejects(guardarExcepcion(org,excepcionInput.parse({professionalId:p,expectedRevision:h.policy.revision,day:"2030-01-02",mode:"closed",intervals:[]})));assert.equal((await leerHorarios(org)).exceptions.length,0);});
+ await test("consulta persistente descuenta citas/bloques y agrupa",async()=>{await save(p2);const r=await consultarDisponibilidad(org,{serviceId:s,from:"2030-01-02",to:"2030-01-02"},new Date("2030-01-01T12:00:00Z"));assert.equal(r.options.find(o=>o.startTime==="09:00"),undefined);assert.equal(r.options.find(o=>o.startTime==="09:30")!.professionals.length,1);assert.equal(r.options.find(o=>o.startTime==="10:00")!.professionals.length,2);});
+ await test("integridad extensión/constraint GiST",async()=>{const c=await db`select conname from pg_constraint where conname='booking_v2_no_overlap' and contype='x'`;assert.equal(c.length,1);});
+ console.log(JSON.stringify({suite:"fase2-postgres-descartable",passed:results.length,checks:results}));
+}finally{await db.end();}

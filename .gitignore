@@ -1,0 +1,30 @@
+# Secretos (nunca al repo)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+acceso-local.json
+acceso-desarrollo.json
+
+# Dependencias y builds
+node_modules/
+.next/
+*.tsbuildinfo
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Temporales y logs
+*.log
+tmp/
+.tmp/
+.tmp-*.mjs
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

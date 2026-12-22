@@ -1,0 +1,24 @@
+/** Navegador real de prueba. Proxy TCP efímero, solo loopback del runner. */
+import assert from "node:assert/strict";
+import net from "node:net";
+import { chromium } from "playwright";
+const sockets=new Set();
+const proxy=net.createServer(client=>{const target=net.connect(3000,"app");sockets.add(client);sockets.add(target);client.pipe(target);target.pipe(client);client.on("error",()=>target.destroy());target.on("error",()=>client.destroy());client.on("close",()=>sockets.delete(client));target.on("close",()=>sockets.delete(target));});
+await new Promise(resolve=>proxy.listen(3400,"127.0.0.1",resolve));
+const browser=await chromium.launch({executablePath:"/usr/bin/chromium-browser",headless:true,args:["--no-sandbox","--disable-dev-shm-usage"]});
+const context=await browser.newContext({viewport:{width:1440,height:900}});
+const page=await context.newPage();const checks=[];
+const test=async(name,fn)=>{await fn();checks.push(name);};
+const base="http://127.0.0.1:3400";
+async function listo(){await page.getByRole("button",{name:"Nuevo servicio",exact:true}).waitFor({state:"visible"});await page.waitForFunction(()=>!document.body.innerText.includes("Cargando catálogo"));}
+async function sinOverflow(){assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),"Overflow horizontal del documento");}
+try {
+  await test("login owner en navegador real",async()=>{await page.goto(base+"/login");await page.getByLabel("Correo",{exact:true}).fill(process.env.OWNER_EMAIL);await page.getByLabel("Contraseña",{exact:true}).fill(process.env.OWNER_PASSWORD);await page.getByRole("button",{name:"Entrar",exact:true}).click();await page.waitForURL(u=>u.pathname!=="/login");});
+  await test("escritorio 1440: catálogo persistente visible",async()=>{await page.goto(base+"/settings/servicios");await listo();assert.ok(await page.getByRole("heading",{name:"Barba (prueba)",exact:true}).isVisible());assert.ok(await page.getByRole("heading",{name:"Corte clásico (prueba)",exact:true}).isVisible());await sinOverflow();await page.screenshot({path:"/tmp/fase1-escritorio.png",fullPage:true});});
+  await test("móvil 390: formulario y validación de precio",async()=>{await page.setViewportSize({width:390,height:844});await page.getByRole("button",{name:"Editar Barba (prueba)",exact:true}).click();await page.getByLabel("Precio (Gs.)",{exact:true}).fill("-1");await page.getByRole("button",{name:"Guardar servicio",exact:true}).click();assert.equal(await page.getByLabel("Precio (Gs.)",{exact:true}).evaluate(el=>el.validity.patternMismatch),true);await sinOverflow();});
+  await test("móvil: editar precio y duración con éxito",async()=>{await page.getByLabel("Precio (Gs.)",{exact:true}).fill("35000");await page.getByLabel("Duración (minutos)",{exact:true}).fill("25");await page.getByRole("button",{name:"Guardar servicio",exact:true}).click();await page.getByRole("status").filter({hasText:"Servicio guardado"}).waitFor();await page.reload();await listo();assert.ok((await page.locator("body").innerText()).includes("35.000"));await sinOverflow();await page.screenshot({path:"/tmp/fase1-movil.png",fullPage:true});});
+  await test("móvil: foco, teclado y crear barbero con asignación",async()=>{await page.getByRole("link",{name:"Barberos",exact:true}).click();await page.getByRole("button",{name:"Nuevo barbero",exact:true}).click();assert.equal(await page.evaluate(()=>document.activeElement?.id),"catalog-name");await page.getByLabel("Nombre",{exact:true}).fill("Barbero móvil (prueba)");await page.keyboard.press("Tab");assert.notEqual(await page.evaluate(()=>document.activeElement?.id),"catalog-name");await page.getByRole("checkbox",{name:"Barba (prueba)",exact:true}).check();await sinOverflow();await page.screenshot({path:"/tmp/fase1-formulario-movil.png",fullPage:true});await page.getByRole("button",{name:"Guardar barbero",exact:true}).click();await page.getByRole("heading",{name:"Barbero móvil (prueba)",exact:true}).waitFor();});
+  await test("recarga conserva barbero y relación",async()=>{await page.reload();await page.getByRole("button",{name:"Editar Barbero móvil (prueba)",exact:true}).waitFor();await page.getByRole("button",{name:"Editar Barbero móvil (prueba)",exact:true}).click();assert.equal(await page.getByRole("checkbox",{name:"Barba (prueba)",exact:true}).isChecked(),true);await page.getByRole("button",{name:"Cancelar",exact:true}).click();});
+  await test("tablet 768: composición sin overflow",async()=>{await page.setViewportSize({width:768,height:1024});await page.getByRole("link",{name:"Servicios",exact:true}).click();await listo();await sinOverflow();await page.screenshot({path:"/tmp/fase1-tablet.png",fullPage:true});});
+  console.log(JSON.stringify({suite:"barberia-navegador",passed:checks.length,checks}));
+} finally {await context.close();await browser.close();for(const s of sockets)s.destroy();await new Promise(resolve=>proxy.close(resolve));}

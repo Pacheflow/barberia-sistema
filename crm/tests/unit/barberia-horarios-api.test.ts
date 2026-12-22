@@ -1,0 +1,20 @@
+import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
+const session=vi.hoisted(()=>({role:"owner",authenticated:true}));
+vi.mock("@/lib/auth/session",()=>({UnauthorizedError:class UnauthorizedError extends Error{},requireSession:async()=>{if(!session.authenticated){const{UnauthorizedError}=await import("@/lib/auth/session");throw new UnauthorizedError();}return{userId:"u",organizationId:"org",role:session.role};}}));
+vi.mock("@/server/barberia/horarios",()=>({leerHorarios:vi.fn(async()=>({policy:{revision:1}})),guardarHorario:vi.fn(async()=>({ok:true})),guardarExcepcion:vi.fn(async()=>({ok:true})),consultarDisponibilidad:vi.fn(async()=>({range:{complete:true},options:[]}))}));
+import {horariosHandler} from "@/server/barberia/horarios-http";
+import {consultarDisponibilidad} from "@/server/barberia/horarios";
+const req=(method="GET",body?:unknown,origin="http://127.0.0.1:3400")=>new Request("http://127.0.0.1:3400/api/barberia/v1/schedules",{method,headers:{origin,"Content-Type":"application/json"},...(body?{body:JSON.stringify(body)}:{})});
+describe("horarios API validación y seguridad",()=>{
+ beforeEach(()=>{vi.stubEnv("BARBERIA_CATALOGO","on");vi.stubEnv("APP_BASE_URL","http://127.0.0.1:3400");session.role="owner";session.authenticated=true;});
+ afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();});
+ it("apagado 404 antes de autenticar",async()=>{vi.stubEnv("BARBERIA_CATALOGO","");session.authenticated=false;expect((await horariosHandler("schedules")(req())).status).toBe(404);});
+ it("anónimo 401",async()=>{session.authenticated=false;expect((await horariosHandler("schedules")(req())).status).toBe(401);});
+ it.each(["barber","otro"])("rol %s denegado en lectura/escritura",async role=>{session.role=role;for(const method of ["GET","PUT"])expect((await horariosHandler("schedules")(req(method,method==="PUT"?{}:undefined))).status).toBe(403);});
+ it("admin autorizado",async()=>{session.role="admin";expect((await horariosHandler("schedules")(req())).status).toBe(200);});
+ it("Origin ajeno denegado",async()=>{expect((await horariosHandler("schedules")(req("PUT",{},"https://otro.example"))).status).toBe(403);});
+ it("JSON inválido",async()=>{expect((await horariosHandler("schedules")(new Request("http://local",{method:"PUT",body:"{"}))).status).toBe(422);});
+ it("entrada y campos reservados rechazados",async()=>{expect((await horariosHandler("schedules")(req("PUT",{organizationId:"otro"}))).status).toBe(422);});
+ it("consulta parcial rechazada",async()=>{expect((await horariosHandler("availability")(new Request("http://local?serviceId=s&from=2026-11-02"))).status).toBe(422);});
+ it("fallo no se convierte en opciones vacías",async()=>{vi.mocked(consultarDisponibilidad).mockRejectedValueOnce(new Error("Fallo simulado"));vi.spyOn(console,"error").mockImplementation(()=>{});const r=await horariosHandler("availability")(new Request("http://local?serviceId=s&from=2026-11-02&to=2026-11-02"));expect(r.status).toBe(500);expect(await r.json()).not.toHaveProperty("options");});
+});

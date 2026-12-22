@@ -1,0 +1,18 @@
+# 067 — Integración conversacional de barbería
+Petición Fase5 y arquitectura 8.3/9: Nea existente, despacho HMAC existente y motor/comandos F1–4 únicos. Sin WhatsApp real, sin llamadas pagadas, sin licencias/planes implementados.
+Identidad: tabla de vínculo verificado conversación/contacto/org/canal. Único escritor F5: adaptador simulado confiable owner/admin en DB descartable, no texto/phone del modelo. Fuente WhatsApp reservada, sin escritor hasta F6. No fusionar fichas manuales por teléfono.
+Oferta ligada a actor/conversación y profesional concreto. Intención persistida con términos y resumen inmutables, vencimiento y entrega. En simulador la entrega local del resumen es atómica; token cifrado y hash, nunca en contexto LLM. Confirmación requiere evento interactivo verificado por el adaptador, messageId único y correlación con mensaje saliente; sí/confirmation:true no autorizan. F6 debe implementar entrega/ingesta oficial antes de habilitar fuente WhatsApp.
+Crear/mover/cancelar usa mismos comandos transaccionales, versión, GiST, recibos, guard de identidad/handoff y consumo de intención en la misma transacción. Reintento devuelve operación original y estado actual. Las APIs administrativas no aceptan clave bot.
+Nea negocia barberia_agenda_v1, usa lista cerrada de herramientas; sin fallback legacy en esa capacidad. Contexto/store/cola/turno/format/handoff originales. Resumen final determinista desde resultado persistido. Uso individual por llamada/organización/conversación/proveedor/modelo, tokens reportados o desconocidos, sin texto; idempotente. Simulación marcada, sin costes reales.
+Simulador solo con bandera explícita y base barberia_fase5_* y URL loopback; sesiones owner/admin; no habilitable en DB del dueño ni clientes. Planes/documentación fuera de repos; no alteran autorización comercial actual.
+## Auditoría de la base original 249d05a
+- dispatch.py + dispatch_store.py + dispatch_worker.py: entrada HMAC, bandeja durable, dedup y recuperación por handoff; no webhook Meta directo.
+- turn.py + state.py/db.py: contexto, ventanas, candado por conversación y herramientas secuenciales; store propio, no consultas a tablas de reservas de Vocero.
+- crm.py: API de servicio de instancia por X-API-Key; crm_brains.py es otro adaptador cloud, no esta integración.
+- tools.py: herramientas originales estándar crean/mueven sobre agenda global; cancelación estaba ligada a agenda_v2 Cloud. No eran compatibles con catálogo multibarbero ni confirmación verificable.
+- llm.py: AsyncOpenAI Chat Completions, base_url/modelo configurables, timeouts y reintentos explícitos. LlmPorElCrm permite credenciales solo en Vocero. El acumulador original no atribuía consumo a conversación ni intento.
+- profile.py/prompt.py: perfil/KB de negocio con TTL; no autoridad de precios ni horarios. Ahora se negocia barberia_agenda_v1 y no hay fallback legacy.
+- handoff original, gates del contexto y sandbox is_test se conservan. ToolRuntime veta operaciones tras pedir humano y el backend revalida handoff bajo lock.
+- OpenAI económico candidato: gpt-5.4-mini configurable; soporta Chat Completions y herramientas según https://developers.openai.com/api/docs/models/gpt-5.4-mini (consulta 28/10/2026). Sin prueba pagada ni afirmación de calidad real. gpt-4.1-mini apareció como deprecated en documentación consultada: no se fija como nueva base.
+- Claude futuro: por proveedor/gateway OpenAI-compatible con pruebas, o un adaptador Llm nativo posterior. No existe prueba de Anthropic Messages ni dos integraciones implementadas.
+- La simulación no demuestra OpenAI real, interpretación general del español ni WhatsApp oficial. El proveedor determinista cubre frases/casos acotados y se identifica como tal.
