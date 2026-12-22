@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { fechaLarga, guaranies, hora as horaDe, sumarDias } from "@/lib/agenda-vista";
-import { MINUTOS_LIMITE_GESTION, normalizarCelular, type HorarioWeb, type NegocioWeb, type TurnoWeb } from "@/lib/reservas-web";
+import { MINUTOS_LIMITE_GESTION, normalizarCelular, type ClienteWeb, type HorarioWeb, type NegocioWeb, type TurnoWeb } from "@/lib/reservas-web";
 
 /**
  * Parte 5 — La página pública de reservas, según el boceto aprobado.
@@ -60,7 +60,7 @@ function archivoCalendario(t: TurnoWeb, negocio: string) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoInicial }: { negocio: NegocioWeb; enlace?: string; turno?: TurnoWeb }) {
+export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoInicial, cliente }: { negocio: NegocioWeb; enlace?: string; turno?: TurnoWeb; cliente?: ClienteWeb | null }) {
   const visitante = useVisitante();
   const base = `/api/reservar/${negocio.slug}`;
   const zona = negocio.zona;
@@ -72,8 +72,9 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const [dia, setDia] = useState<string | null>(null);
   const [horarios, setHorarios] = useState<HorarioWeb[] | null>(null);
   const [elegido, setElegido] = useState<HorarioWeb | null>(null);
-  const [nombre, setNombre] = useState("");
-  const [tel, setTel] = useState("");
+  // Desde WhatsApp ya se sabe quién es: el formulario llega completo.
+  const [nombre, setNombre] = useState(cliente?.nombre ?? "");
+  const [tel, setTel] = useState(cliente?.celular ?? "");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [turno, setTurno] = useState<TurnoWeb | null>(turnoInicial ?? null);
@@ -146,7 +147,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       const offerToken = await oferta();
       if (!offerToken || !pendiente.current) return;
       if (paso === 4) {
-        const r = await pedir<{ turno: TurnoWeb; enlace: string }>(`${base}/reservas`, { visitante, offerToken, operationKey: pendiente.current.operationKey, name: nombre.trim(), phone: tel });
+        const r = await pedir<{ turno: TurnoWeb; enlace: string }>(`${base}/reservas`, { visitante, offerToken, operationKey: pendiente.current.operationKey, name: nombre.trim(), phone: tel, ...(cliente ? { cliente: cliente.token } : {}) });
         if (!r.ok) { if (esOcupado(r.code)) ocupado(r.message); else setError(r.message); return; }
         pendiente.current = null;
         setTurno(r.data.turno); setEnlace(r.data.enlace); setCambiado(false);

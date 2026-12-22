@@ -31,6 +31,9 @@ export function moduloInstalado(modulo: Modulo, env: Record<string, string | und
     case "bandeja":
     case "whatsapp_ia":
       return true;
+    // Profesional — La IA agenda en el chat con el motor de la agenda (Fase 5).
+    case "reservar_en_chat":
+      return catalogo && env.BARBERIA_AGENT === "on";
     // Partes 5 y 6: se encienden aquí cuando existan.
     case "confirmacion":
     case "finanzas_basicas":

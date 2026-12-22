@@ -10,12 +10,13 @@ superadministrador le prende a mano encima del plan. Los planes son datos (tabla
 | Plan | Suma | Profesionales activos | Mensajes de IA / mes | Avisos masivos / mes |
 |---|---|---|---|---|
 | Básico | Agenda, profesionales, servicios, horarios, clientes, cobros, Inicio y la página web de reservas | 3 | 0 | 0 |
-| Medio | WhatsApp con IA, bandeja con toma humana, «Confirmo / Necesito cambiar», finanzas básicas | 6 | 1500 | 0 |
-| Profesional | Recordatorios automáticos, lista de espera | 10 | 3000 | 0 |
+| Medio | WhatsApp con IA (responde dudas y manda a la página de reservas), bandeja con toma humana, «Confirmo / Necesito cambiar», finanzas básicas | 6 | 1500 | 0 |
+| Profesional | La IA agenda dentro del chat (`reservar_en_chat`), recordatorios automáticos, lista de espera | 10 | 3000 | 0 |
 | Premium | Recuperar inactivos, avisos masivos, finanzas avanzadas, varias sucursales | 15 | 5000 | 4 |
 
 - Usuarios: sin límite en todos los planes.
 - Un límite vacío es «sin límite».
+- `reservar_en_chat` llegó a Profesional y Premium con la migración `0035_reservar_en_chat`. Qué hace la IA en cada plan: ver [reservas-web.md](reservas-web.md#desde-whatsapp).
 - Todo negocio nuevo nace en Básico (`PLAN_POR_DEFECTO`). Los que ya existían
   pasaron a Premium con la migración `0033_planes`.
 

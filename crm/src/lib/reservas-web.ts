@@ -54,8 +54,13 @@ export const reservaWeb = z
     operationKey: z.string().uuid(),
     name: z.string().trim().min(2, "Escribí tu nombre").max(120),
     phone: z.string().trim().max(30).refine(v => normalizarCelular(v) !== null, "Revisá el número de celular"),
+    /** El enlace firmado con el que se llegó desde WhatsApp (`?c=`), si hubo. */
+    cliente: z.string().max(200).optional(),
   })
   .strict();
+
+/** Lo que la página ya sabe del cliente que llegó desde WhatsApp. */
+export type ClienteWeb = { token: string; nombre: string; celular: string };
 
 export const consultaCambioWeb = z
   .object({ professionalId: id.optional(), from: fechaSchema, to: fechaSchema })

@@ -6,6 +6,7 @@ import { CatalogoError } from "@/lib/barberia-error";
 import {
   normalizarCelular,
   puedeGestionar,
+  type ClienteWeb,
   type HorarioWeb,
   type NegocioWeb,
   type TurnoWeb,
@@ -160,6 +161,48 @@ export function leerEnlace(org: string, token: string): string | null {
   return dada.length === buena.length && timingSafeEqual(dada, buena) ? id : null;
 }
 
+// ---------- el enlace desde WhatsApp ----------
+//
+// `?c={contactId}.{vence}.{firma}`: la página ya muestra el nombre y el
+// celular del cliente y la reserva queda en su misma ficha del chat. Vence a
+// los 7 días porque deja ver esos datos a quien tenga el enlace.
+
+const VIGENCIA_CLIENTE_MS = 7 * 86400000;
+const firmaCliente = (org: string, contactId: string, vence: number) =>
+  createHmac("sha256", secreto()).update(`cliente-web:${org}:${contactId}:${vence}`).digest("base64url").slice(0, 32);
+
+export function enlaceCliente(org: string, contactId: string, ahora = Date.now()): string {
+  const vence = Math.floor((ahora + VIGENCIA_CLIENTE_MS) / 1000);
+  return `${contactId}.${vence}.${firmaCliente(org, contactId, vence)}`;
+}
+
+/** El contacto del enlace si es de este negocio y sigue vigente; si no, null. */
+export function leerEnlaceCliente(org: string, token: string, ahora = Date.now()): string | null {
+  const m = /^([A-Za-z0-9_-]{1,80})\.(\d{9,11})\.([A-Za-z0-9_-]{32})$/.exec(token);
+  if (!m) return null;
+  const [, contactId, venceTxt, dada] = m as unknown as [string, string, string, string];
+  const vence = Number(venceTxt);
+  if (vence * 1000 < ahora) return null;
+  const a = Buffer.from(dada), b = Buffer.from(firmaCliente(org, contactId, vence));
+  return a.length === b.length && timingSafeEqual(a, b) ? contactId : null;
+}
+
+async function contactoDelEnlace(org: string, token: string | undefined) {
+  const id = token ? leerEnlaceCliente(org, token) : null;
+  if (!id) return null;
+  const c = schema.contact;
+  const [row] = await getDb().select({ id: c.id, name: c.name, phone: c.phone, archivedAt: c.archivedAt }).from(c).where(scoped(c.organizationId, org, eq(c.id, id))).limit(1);
+  return row && !row.archivedAt ? row : null;
+}
+
+/** Para la página: el nombre y el celular del cliente que llegó desde WhatsApp. */
+export async function clienteWeb(slug: string, token: string | undefined): Promise<ClienteWeb | null> {
+  const n = await negocioPorSlug(slug);
+  if (!n || !token) return null;
+  const c = await contactoDelEnlace(n.id, token);
+  return c ? { token, nombre: c.name ?? "", celular: c.phone ? (/^\d+$/.test(c.phone) ? "+" + c.phone : c.phone) : "" } : null;
+}
+
 async function turnoDe(n: Negocio, token: string): Promise<Reserva & { contactName: string | null }> {
   const id = leerEnlace(n.id, token);
   if (!id) throw new CatalogoError(404, "not_found", "No encontramos ese turno");
@@ -198,16 +241,22 @@ export async function verTurno(slug: string, token: string, ahora = new Date()):
 }
 
 /** Reserva desde la página: el cliente se reconoce por su celular (el mismo de WhatsApp). */
-export async function reservarWeb(slug: string, input: { visitante: string; offerToken: string; operationKey: string; name: string; phone: string }, ahora?: Date) {
+export async function reservarWeb(slug: string, input: { visitante: string; offerToken: string; operationKey: string; name: string; phone: string; cliente?: string }, ahora?: Date) {
   const n = await negocioOError(slug);
   const phone = normalizarCelular(input.phone);
   if (!phone) throw new CatalogoError(422, "invalid_phone", "Revisá el número de celular");
+  // Desde WhatsApp: la ficha del chat, salvo que haya escrito otro celular.
+  const delChat = await contactoDelEnlace(n.id, input.cliente);
   let contactId: string;
-  try {
-    const { contact } = await getOrCreateContactByIdentity(n.id, { identity: phone, phone, waUserId: null, profileName: input.name });
-    contactId = contact.id;
-  } catch {
-    throw new CatalogoError(409, "contact_ambiguous", "No pudimos reconocer tu número. Comunicate con el negocio para reservar.");
+  if (delChat && (!delChat.phone || normalizarCelular(delChat.phone) === phone)) {
+    contactId = delChat.id;
+  } else {
+    try {
+      const { contact } = await getOrCreateContactByIdentity(n.id, { identity: phone, phone, waUserId: null, profileName: input.name });
+      contactId = contact.id;
+    } catch {
+      throw new CatalogoError(409, "contact_ambiguous", "No pudimos reconocer tu número. Comunicate con el negocio para reservar.");
+    }
   }
   const r = await crearReserva(actorWeb(n.id, input.visitante), { contactId, offerToken: input.offerToken, operationKey: input.operationKey }, ahora, sinGuardia);
   const b = r.bookings[0];

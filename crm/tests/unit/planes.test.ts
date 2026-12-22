@@ -68,6 +68,11 @@ describe("moduloInstalado", () => {
     expect(moduloInstalado("reservas_web", { BARBERIA_CATALOGO: "on" })).toBe(true);
     expect(moduloInstalado("reservas_web", {})).toBe(false);
   });
+  it("Parte 5: la IA agenda en el chat solo con el agente de barbería encendido", () => {
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_CATALOGO: "on", BARBERIA_AGENT: "on" })).toBe(true);
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_CATALOGO: "on" })).toBe(false);
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_AGENT: "on" })).toBe(false);
+  });
   it("lo que todavía no está construido no se ofrece aunque el plan lo traiga", () => {
     expect(moduloInstalado("avisos_masivos", { BARBERIA_CATALOGO: "on" })).toBe(false);
     expect(moduloInstalado("bandeja", {})).toBe(true);
