@@ -45,9 +45,11 @@ mostrar lo que el plan nuevo no incluye.
 | Alta o activación de profesionales (`barberia/catalogo.ts`) | Al llegar al tope del plan, 409 `plan_limit`: «Llegaste al máximo de profesionales de tu plan. Escribinos para ampliarlo.» Lo que ya estaba activo se sigue editando |
 
 Las banderas de despliegue siguen mandando sobre lo instalado. Por ejemplo,
-`BARBERIA_CATALOGO` apaga la agenda aunque el plan la incluya. Los módulos que
-todavía no están construidos (Partes 5 y 6) figuran en los planes, pero no se
-ofrecen hasta que existan (`moduloInstalado`).
+`BARBERIA_CATALOGO` apaga la agenda aunque el plan la incluya (y con ella la
+página de reservas, que usa su motor). La página de reservas (`reservas_web`)
+ya existe: ver [reservas-web.md](reservas-web.md). Los módulos que todavía no
+están construidos (el resto de las Partes 5 y 6) figuran en los planes, pero no
+se ofrecen hasta que existan (`moduloInstalado`).
 
 ## Plataforma (superadministrador)
 

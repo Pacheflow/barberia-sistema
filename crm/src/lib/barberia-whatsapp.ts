@@ -15,6 +15,7 @@ export function origenReserva(b: { entryKind?: string | null; creationChannel?: 
   if (b.entryKind === "walk_in") return "Sin turno";
   if (b.creationChannel === "whatsapp_ai") return "WhatsApp · IA";
   if (b.creationChannel === "whatsapp_human") return "WhatsApp · Atención humana";
+  if (b.creationChannel === "web") return "Página de reservas";
   if (b.creationChannel === "panel_manual") return "Panel manual";
   return "Legado";
 }

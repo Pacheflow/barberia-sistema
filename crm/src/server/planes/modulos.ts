@@ -25,12 +25,13 @@ export function moduloInstalado(modulo: Modulo, env: Record<string, string | und
   const catalogo = env.BARBERIA_CATALOGO === "on";
   switch (modulo) {
     case "agenda":
+    // Parte 5 — La página de reservas usa el motor de la agenda.
+    case "reservas_web":
       return catalogo;
     case "bandeja":
     case "whatsapp_ia":
       return true;
     // Partes 5 y 6: se encienden aquí cuando existan.
-    case "reservas_web":
     case "confirmacion":
     case "finanzas_basicas":
     case "recordatorios":

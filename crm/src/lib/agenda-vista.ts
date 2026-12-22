@@ -68,6 +68,7 @@ export const ESTILO_ESTADO: Record<Estado, { chip: string; barra: string; tarjet
 export function origenCorto(b: TurnoVista): string | null {
   if (b.entryKind === "walk_in") return "Sin turno";
   if (b.creationChannel === "whatsapp_ai" || b.creationChannel === "whatsapp_human") return "WhatsApp";
+  if (b.creationChannel === "web") return "Página";
   return null;
 }
 
@@ -75,6 +76,7 @@ export function origenCorto(b: TurnoVista): string | null {
 export function origenLargo(b: TurnoVista): string | null {
   if (b.entryKind === "walk_in") return "Atención sin turno";
   if (b.creationChannel === "whatsapp_ai" || b.creationChannel === "whatsapp_human") return "Reservó por WhatsApp";
+  if (b.creationChannel === "web") return "Reservó por la página";
   if (b.creationChannel === "panel_manual") return "Reserva manual";
   return null;
 }
