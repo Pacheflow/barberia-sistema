@@ -50,9 +50,10 @@ Las banderas de despliegue siguen mandando sobre lo instalado. Por ejemplo,
 página de reservas, que usa su motor). La página de reservas (`reservas_web`)
 ya existe: ver [reservas-web.md](reservas-web.md). La confirmación por WhatsApp
 (`confirmacion`) también, con la misma bandera: ver
-[confirmacion-whatsapp.md](confirmacion-whatsapp.md). Los módulos que todavía no
-están construidos (el resto de las Partes 5 y 6) figuran en los planes, pero no
-se ofrecen hasta que existan (`moduloInstalado`).
+[confirmacion-whatsapp.md](confirmacion-whatsapp.md). Las finanzas básicas
+(`finanzas_basicas`) también: ver [finanzas.md](finanzas.md). Los módulos que
+todavía no están construidos figuran en los planes, pero no se ofrecen hasta
+que existan (`moduloInstalado`).
 
 ## Plataforma (superadministrador)
 

@@ -34,7 +34,9 @@ type Auditoria = { id: string; actorLabel: string; targetLabel: string | null; a
 type Datos = {
   members: Member[];
   profesionales: Perfil[];
-  politica: { professionalsSeeOthers: boolean };
+  politica: { professionalsSeeOthers: boolean; receptionFinanceEntry: boolean };
+  /** Parte 6 — el plan incluye finanzas básicas. */
+  finanzas: boolean;
   auditoria: Auditoria[];
   yo: { userId: string; role: string };
   rolesAsignables: Rol[];
@@ -61,7 +63,9 @@ function textoAuditoria(a: Auditoria): string {
     case "user.access_restored": return d.motivo ? `${aQuien} recuperó el acceso: ${String(d.motivo).toLowerCase()} (por ${quien})` : `${quien} le devolvió el acceso a ${aQuien}`;
     case "user.password_reset": return `${quien} generó una contraseña temporal nueva para ${aQuien}`;
     case "user.password_changed": return `${aQuien} cambió su contraseña`;
-    case "team.policy_changed": return `${quien} ${d.professionalsSeeOthers ? "encendió" : "apagó"} «Los profesionales ven la grilla de los demás»`;
+    case "team.policy_changed": return d.receptionFinanceEntry !== undefined && d.professionalsSeeOthers === undefined
+      ? `${quien} ${d.receptionFinanceEntry ? "encendió" : "apagó"} «Recepción carga gastos y cierra la caja»`
+      : `${quien} ${d.professionalsSeeOthers ? "encendió" : "apagó"} «Los profesionales ven la grilla de los demás»`;
     // Parte 4 — cambios hechos desde Plataforma.
     case "plan.changed": return `${quien} cambió el plan del negocio: ${String(d.from)} → ${String(d.to)}`;
     case "plan.modules_changed": return `${quien} cambió los módulos a medida del negocio`;
@@ -188,6 +192,23 @@ export function TeamClient() {
           />
         </CardContent>
       </Card>
+
+      {datos.finanzas && (
+        <Card>
+          <CardContent className="flex items-start justify-between gap-4 pt-6">
+            <div>
+              <p className="texto-nombre">Recepción carga gastos y cierra la caja</p>
+              <p className="mt-1 text-[14px] text-text-2">Recepción ve «Finanzas» solo para cargar gastos y contar la caja al cerrar, sin ver cuánto debería haber. No ve totales ni ganancia. Para que le aparezca, tiene que volver a entrar o recargar la página.</p>
+            </div>
+            <Switch
+              checked={datos.politica.receptionFinanceEntry}
+              label="Recepción carga gastos y cierra la caja"
+              disabled={ocupado}
+              onCheckedChange={(v) => void accion(() => enviar("/api/settings/team/policy", "PUT", { receptionFinanceEntry: v }))}
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <section className="space-y-2" aria-label="Usuarios">
         <p className="rotulo">Usuarios</p>

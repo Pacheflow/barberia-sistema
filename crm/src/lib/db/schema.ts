@@ -1724,3 +1724,85 @@ export const barberConfirmationRequest = pgTable(
     check("confirmation_request_values_ck", sql`${t.status} in ('claimed','sent','failed') and (${t.response} is null or ${t.response} in ('confirmo','cambiar')) and ((${t.response} is null) = (${t.respondedAt} is null))`),
   ]
 );
+
+/* ============================================================
+ * Parte 6 — Finanzas básicas: gastos y cierres de caja
+ * ============================================================ */
+
+/**
+ * Un gasto cargado a mano. No se borra: se anula con motivo. Entra en la
+ * caja abierta en el momento en que se carga (`created_at`), si se pagó con
+ * efectivo de la caja.
+ */
+export const barberExpense = pgTable(
+  "barber_expense",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "restrict" }),
+    amount: numeric("amount").notNull(),
+    category: text("category", { enum: ["productos", "alquiler", "servicios", "limpieza", "sueldos", "otros"] }).notNull(),
+    detail: text("detail"),
+    method: text("method", { enum: ["cash", "other"] }).notNull(),
+    status: text("status", { enum: ["valid", "voided"] }).notNull().default("valid"),
+    voidReason: text("void_reason"),
+    voidedAt: timestamp("voided_at"),
+    voidedBy: text("voided_by"),
+    voidedByName: text("voided_by_name"),
+    createdBy: text("created_by").notNull(),
+    createdByName: text("created_by_name").notNull(),
+    createdByRole: text("created_by_role").notNull(),
+    operationKey: text("operation_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("expense_operation_uq").on(t.organizationId, t.createdBy, t.operationKey),
+    index("expense_org_created_idx").on(t.organizationId, t.createdAt),
+    check(
+      "expense_values_ck",
+      sql`${t.amount}>0 and ${t.amount}<=99999999999999 and ${t.amount}=trunc(${t.amount}) and ${t.category} in ('productos','alquiler','servicios','limpieza','sueldos','otros') and ${t.method} in ('cash','other') and ${t.status} in ('valid','voided') and (${t.detail} is null or length(${t.detail}) between 1 and 120) and ((${t.status}='voided') = (${t.voidedAt} is not null)) and (${t.status}<>'voided' or length(${t.voidReason}) between 1 and 200)`
+    ),
+  ]
+);
+
+/**
+ * Un cierre de caja: la caja va de un cierre al siguiente (`opened_at` es el
+ * `closed_at` del anterior; el primero abre al empezar el día en que se usó).
+ * Todo queda congelado al cerrar: un cobro o gasto cargado después entra en
+ * la caja siguiente. No se borra ni se edita.
+ */
+export const barberCashClose = pgTable(
+  "barber_cash_close",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "restrict" }),
+    openedAt: timestamp("opened_at").notNull(),
+    closedAt: timestamp("closed_at").notNull(),
+    /** Lo que quedó del cierre anterior. */
+    openingAmount: numeric("opening_amount").notNull(),
+    cashIn: numeric("cash_in").notNull(),
+    cashInCount: integer("cash_in_count").notNull(),
+    cashOut: numeric("cash_out").notNull(),
+    cashOutCount: integer("cash_out_count").notNull(),
+    expected: numeric("expected").notNull(),
+    counted: numeric("counted").notNull(),
+    difference: numeric("difference").notNull(),
+    reason: text("reason"),
+    withdrawn: numeric("withdrawn").notNull(),
+    remaining: numeric("remaining").notNull(),
+    /** Recepción cuenta sin ver cuánto debería haber. */
+    blind: boolean("blind").notNull().default(false),
+    closedBy: text("closed_by").notNull(),
+    closedByName: text("closed_by_name").notNull(),
+    closedByRole: text("closed_by_role").notNull(),
+    operationKey: text("operation_key").notNull(),
+  },
+  (t) => [
+    uniqueIndex("cash_close_opened_uq").on(t.organizationId, t.openedAt),
+    uniqueIndex("cash_close_operation_uq").on(t.organizationId, t.operationKey),
+    index("cash_close_org_closed_idx").on(t.organizationId, t.closedAt),
+    check(
+      "cash_close_values_ck",
+      sql`${t.closedAt}>${t.openedAt} and ${t.openingAmount}>=0 and ${t.cashIn}>=0 and ${t.cashOut}>=0 and ${t.cashInCount}>=0 and ${t.cashOutCount}>=0 and ${t.counted}>=0 and ${t.counted}<=99999999999999 and ${t.withdrawn}>=0 and ${t.withdrawn}<=${t.counted} and ${t.expected}=${t.openingAmount}+${t.cashIn}-${t.cashOut} and ${t.difference}=${t.counted}-${t.expected} and ${t.remaining}=${t.counted}-${t.withdrawn} and (${t.reason} is null or length(${t.reason}) between 1 and 300)`
+    ),
+  ]
+);

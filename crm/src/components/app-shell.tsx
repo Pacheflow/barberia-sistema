@@ -36,6 +36,7 @@ export function AppShell({
   agenda = false,
   barberia = false,
   modulos,
+  finanzasCarga = false,
   kicker,
   aviso = null,
   children,
@@ -51,6 +52,8 @@ export function AppShell({
   barberia?: boolean;
   /** Parte 4 — módulos del plan del negocio; el menú muestra solo esos. */
   modulos: readonly string[];
+  /** Parte 6 — Recepción habilitada para cargar gastos y cerrar la caja. */
+  finanzasCarga?: boolean;
   /** 028 — La etiqueta bajo el logo (`navKicker`). */
   kicker?: string;
   /**
@@ -98,6 +101,7 @@ export function AppShell({
           agenda={agenda}
           barberia
           modulos={modulos}
+          finanzasCarga={finanzasCarga}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-barra px-4 sm:hidden">

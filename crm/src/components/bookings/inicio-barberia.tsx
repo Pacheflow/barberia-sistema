@@ -22,7 +22,7 @@ type Json<T> = T extends Date ? string : T extends Array<infer U> ? Json<U>[] : 
 } : T;
 type Resumen = Json<Awaited<ReturnType<typeof resumenGestion>>>;
 type Agenda = Json<Awaited<ReturnType<typeof listarReservas>>>;
-type Periodo = "today" | "week" | "month";
+export type Periodo = "today" | "week" | "month";
 
 const ZONA = "America/Asuncion";
 function saludo(d = new Date()) {
@@ -31,12 +31,13 @@ function saludo(d = new Date()) {
 }
 const mesLargo = (dia: string) => { const s = new Intl.DateTimeFormat("es-PY", { timeZone: "UTC", month: "long", year: "numeric" }).format(new Date(dia + "T12:00:00Z")); return s.charAt(0).toUpperCase() + s.slice(1); };
 const diaMes = (dia: string) => new Intl.DateTimeFormat("es-PY", { timeZone: "UTC", day: "numeric", month: "long" }).format(new Date(dia + "T12:00:00Z"));
-function etiquetaPeriodo(period: Periodo, date: string, r: Resumen | null) {
+/** Parte 6 — También lo usa Finanzas. */
+export function etiquetaPeriodo(period: Periodo, date: string, r: { period: { from: string; to: string } } | null) {
     if (period === "today") return fechaLarga(date);
     if (period === "month") return mesLargo(date);
     return r ? `Semana del ${diaMes(r.period.from)} al ${diaMes(r.period.to)}` : "Semana";
 }
-function mover(period: Periodo, date: string, n: number) {
+export function mover(period: Periodo, date: string, n: number) {
     if (period === "today") return addDaysISO(date, n);
     if (period === "week") return addDaysISO(date, 7 * n);
     const d = new Date(date.slice(0, 8) + "01T12:00:00Z");

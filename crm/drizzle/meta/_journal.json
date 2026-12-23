@@ -260,6 +260,13 @@
       "when": 1798030561946,
       "tag": "0036_confirmacion_whatsapp",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798039309157,
+      "tag": "0037_finanzas_basicas",
+      "breakpoints": true
     }
   ]
 }
