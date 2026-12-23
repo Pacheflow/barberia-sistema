@@ -21,8 +21,9 @@ import { accesoFinanzas, anularGasto, cerrarCaja, crearGasto, resumenFinanzas, v
  */
 export type RutaFinanzas = "resumen" | "gasto" | "anular" | "cerrar";
 
-export function finanzasHandler(ruta: RutaFinanzas) {
-  return async (req: Request, ctx?: { params: Promise<{ id?: string }> }) => {
+/** `id`: el gasto, solo en `anular` (lo pasa la ruta, como en `gestionHandler`). */
+export function finanzasHandler(ruta: RutaFinanzas, id?: string) {
+  return async (req: Request) => {
     if (!catalogoEnabled()) return new Response(null, { status: 404 });
     return withAuth(async (session) => {
       const acceso = await accesoFinanzas(session);
@@ -51,7 +52,6 @@ export function finanzasHandler(ruta: RutaFinanzas) {
           return Response.json({ gasto: r.gasto }, { status: r.creado ? 201 : 200 });
         }
         if (ruta === "anular") {
-          const id = (await ctx?.params)?.id ?? "";
           if (!id || id.length > 100) return apiError(404, "not_found", "Ese gasto no existe");
           return Response.json(await anularGasto(actor, id, anularGastoInput.parse(body)));
         }
