@@ -345,6 +345,41 @@ export async function sendText(input: {
 }
 
 /**
+ * Parte 5 — Envía un mensaje interactivo de WhatsApp (botón con enlace o
+ * botones de respuesta) armado por el sistema, no por el modelo. Solo dentro
+ * de la ventana de 24 h, como cualquier mensaje de sesión. En el hilo queda
+ * `text`: lo que el cliente lee, con los rótulos de los botones.
+ */
+export async function sendInteractive(input: {
+  conversationId: string;
+  organizationId: string;
+  interactive: Record<string, unknown>;
+  text: string;
+}): Promise<SendResult> {
+  const target = await prepareSend(input.conversationId, input.organizationId, true);
+  if (!target.credentials) {
+    throw new SendError("meta_error", "Este canal no admite botones");
+  }
+  const waMessageId = await callGraphSend(target.credentials, {
+    messaging_product: "whatsapp",
+    ...target.destinatario,
+    type: "interactive",
+    interactive: input.interactive,
+  });
+  const messageId = await persistOutbound({
+    organizationId: input.organizationId,
+    conversationId: input.conversationId,
+    waMessageId,
+    type: "interactive",
+    text: input.text,
+    status: "pending",
+    aiGenerated: true,
+    origin: "ai",
+  });
+  return { messageId };
+}
+
+/**
  * 008 — Envía un adjunto de archivo (imagen/video/audio/documento).
  * El archivo queda ANTES en el volumen local (fuente durable de la preview);
  * si Graph falla tras eso, el mensaje se persiste `failed` (visible en el

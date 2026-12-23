@@ -16,6 +16,7 @@ import {
   webhookUrl,
   webhookVerifyToken,
 } from "@/server/whatsapp/webhook-url";
+import { pedirPlantillaAlConectar } from "@/server/barberia/confirmacion";
 
 export const dynamic = "force-dynamic";
 
@@ -75,6 +76,10 @@ export const PUT = withPermiso("config.whatsapp", async (session, req: Request) 
     webhookUrl: webhookUrl("wa"),
     verifyToken: webhookVerifyToken(),
   });
+
+  // Parte 5 — La plantilla del pedido de confirmación se pide sola. Si Meta
+  // falla, la conexión queda igual y la tarjeta ofrece volver a pedirla.
+  await pedirPlantillaAlConectar(session.organizationId);
 
   return Response.json({
     ok: true,

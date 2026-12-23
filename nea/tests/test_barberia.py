@@ -113,3 +113,47 @@ async def test_simulador_nombre_ana_no_coincide_con_manana():
     reply=await llm.complete(messages)
     assert reply.tool_calls[0].name=='barberia_availability'
     assert reply.tool_calls[0].arguments['professionalId']=='carlos'
+
+# ---------- Parte 5: plan Medio (barberia_menu_v1) ----------
+
+def runtime_menu():
+    r=runtime();r._profile=SimpleNamespace(barberia=True,barberia_menu=True);return r
+
+def test_perfil_medio_es_menu_y_profesional_agenda():
+    medio=profile_from_payload({'profile':{},'capabilities':['barberia_menu_v1']},'Nea')
+    assert medio.barberia and medio.barberia_menu
+    pro=profile_from_payload({'profile':{},'capabilities':['barberia_agenda_v1']},'Nea')
+    assert pro.barberia and not pro.barberia_menu
+    menu={s['function']['name'] for s in schemas(menu=True)}
+    assert menu=={'barberia_catalog','barberia_professionals','barberia_hours','barberia_menu','handoff'}
+    assert 'barberia_menu' not in {s['function']['name'] for s in schemas()}
+
+@pytest.mark.parametrize('name,args',[('barberia_availability',{'serviceId':'s','day':'tomorrow'}),('barberia_bookings',{}),('barberia_prepare',{'purpose':'cancel','bookingId':'b','expectedVersion':1})])
+async def test_medio_no_agenda_en_el_chat(name,args):
+    r=runtime_menu();r._ctx.crm.barberia_request=AsyncMock()
+    assert (await execute(r,name,args))=={'ok':False,'error':'forbidden_tool'}
+    r._ctx.crm.barberia_request.assert_not_called()
+
+async def test_profesional_no_usa_el_menu():
+    r=runtime();r._profile=SimpleNamespace(barberia=True,barberia_menu=False);r._ctx.crm.barberia_request=AsyncMock()
+    assert not (await execute(r,'barberia_menu',{}))['ok']
+    r._ctx.crm.barberia_request.assert_not_called()
+
+async def test_menu_lo_manda_el_crm(respx_mock):
+    route=respx_mock.post(BASE+'menu').mock(return_value=httpx.Response(201,json={'sent':True,'messageIds':['m1','m2']}))
+    r=runtime_menu()
+    assert (await execute(r,'barberia_menu',{}))['ok']
+    assert json.loads(route.calls[0].request.content)=={'conversationId':'cv_propietario'}
+    assert r.barberia_menu_sent is True
+
+async def test_menu_sin_envio_verificado_no_se_da_por_mandado(respx_mock):
+    respx_mock.post(BASE+'menu').mock(return_value=httpx.Response(409,json={'error':{'code':'booking_page_unavailable'}}))
+    r=runtime_menu()
+    assert not (await execute(r,'barberia_menu',{}))['ok']
+    assert not getattr(r,'barberia_menu_sent',False)
+
+async def test_catalogo_en_medio_invita_al_enlace(respx_mock):
+    respx_mock.get(url__startswith=BASE+'catalog').mock(return_value=httpx.Response(200,json={'services':[{'name':'Corte','priceAmount':'40000','durationMinutes':30}],'professionals':[],'hours':{'shop':[]}}))
+    r=runtime_menu()
+    assert (await execute(r,'barberia_catalog',{}))['ok']
+    assert 'Gs. 40.000' in r.barberia_reply and 'enlace' in r.barberia_reply and '¿Cuál preferís?' not in r.barberia_reply

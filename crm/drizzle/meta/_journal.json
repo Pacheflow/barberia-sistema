@@ -239,6 +239,34 @@
       "when": 1797943815444,
       "tag": "0033_planes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797949726921,
+      "tag": "0034_reservas_web",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797958733416,
+      "tag": "0035_reservar_en_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798030561946,
+      "tag": "0036_confirmacion_whatsapp",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1798039309157,
+      "tag": "0037_finanzas_basicas",
+      "breakpoints": true
     }
   ]
 }

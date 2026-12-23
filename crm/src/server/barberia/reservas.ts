@@ -13,9 +13,23 @@ import {calcularDisponibilidad,diaLocal,instante,siguienteDia} from "./disponibi
 import {publish} from "@/server/events/bus";
 export type Reserva=typeof schema.booking.$inferSelect;
 const capacidadCanal=Symbol("barberia-canal-verificado");
-export type Actor=SessionContext & {readonly [capacidadCanal]?:true};
-export function actorDelCanal(organizationId:string,conversationId:string):Actor{return{organizationId,userId:"nea:"+conversationId,role:"agent",[capacidadCanal]:true};}
-export function esActorCanal(actor:Actor){return actor[capacidadCanal]===true;}
+/** Por dónde entra un cliente sin cuenta: Nea en WhatsApp o la página pública de reservas (Parte 5). */
+export type Canal="whatsapp_ai"|"web"|"confirmacion";
+export type Actor=SessionContext & {readonly [capacidadCanal]?:Canal};
+export function actorDelCanal(organizationId:string,conversationId:string):Actor{return{organizationId,userId:"nea:"+conversationId,role:"agent",[capacidadCanal]:"whatsapp_ai"};}
+/**
+ * Parte 5 — El cliente en la página de reservas. `visitante` es la llave del
+ * navegador: ata ofertas y recibos de idempotencia a quien los pidió. Sin rol
+ * del equipo: solo crea, mueve y cancela, y siempre con guardia.
+ */
+export function actorWeb(organizationId:string,visitante:string):Actor{return{organizationId,userId:"web:"+visitante,role:"cliente_web",[capacidadCanal]:"web"};}
+/**
+ * Parte 5 — El cliente que toca «Confirmo» en el pedido de confirmación por
+ * WhatsApp. Solo marca la asistencia de su turno, y siempre con guardia.
+ */
+export function actorConfirmacion(organizationId:string,contactId:string):Actor{return{organizationId,userId:"whatsapp:"+contactId,role:"cliente_whatsapp",[capacidadCanal]:"confirmacion"};}
+export function esActorCanal(actor:Actor){return actor[capacidadCanal]!==undefined;}
+export function canalDe(actor:Actor):Canal|undefined{return actor[capacidadCanal];}
 export type GuardiaComando={before:(tx:Tx)=>Promise<void>;after:(tx:Tx,result:{ids:string[]})=>Promise<void>};
 export const hash=(text:string)=>createHash("sha256").update(text).digest("hex");
 /**
@@ -59,7 +73,7 @@ export async function evento(tx:Tx,actor:Actor,action:string,before:Reserva|null
 }
 export function errorSql(e:unknown):{code?:string;constraint?:string} {let v=e as {code?:string;constraint_name?:string;cause?:unknown};for(let i=0;i<4&&v;i++){if(v.code)return{code:v.code,constraint:v.constraint_name};v=v.cause as typeof v;}return{};}
 export async function comando(actor:Actor,type:string,key:string,payload:unknown,fn:(tx:Tx)=>Promise<{ids:string[];groupId?:string;changed:boolean}>,guard?:GuardiaComando) {
- if(esActorCanal(actor)&&(!guard||!["create","reschedule","cancel"].includes(type)))throw new CatalogoError(403,"forbidden","El agente no puede ejecutar esta operación");
+ if(esActorCanal(actor)&&(!guard||!(canalDe(actor)==="confirmacion"?["attendance"]:["create","reschedule","cancel"]).includes(type)))throw new CatalogoError(403,"forbidden","El agente no puede ejecutar esta operación");
  if(["block","unblock"].includes(type)&&!esActorCanal(actor)&&!puede(actor.role,"agenda.bloquear"))throw new CatalogoError(403,"forbidden","Tu rol no puede bloquear horarios");
  const org=actor.organizationId,requestHash=hash(jsonCanonico(payload));
  for(let attempt=0;attempt<3;attempt++)try{
@@ -136,7 +150,7 @@ export async function crearReserva(actor:Actor,input:z.infer<typeof crearReserva
   const clock=now??new Date();
   const [contact]=await tx.select().from(schema.contact).where(scoped(schema.contact.organizationId,actor.organizationId,eq(schema.contact.id,input.contactId)));if(!contact||contact.archivedAt)throw new CatalogoError(422,"invalid_contact","Selecciona un cliente vigente del negocio");
   const {offer,terms,professional}=await aceptar(tx,actor,input.offerToken,"create",undefined,clock),id=newId("booking");
-  const [b]=await tx.insert(schema.booking).values({id,organizationId:actor.organizationId,agendaVersion:2,kind:"session",status:"agendada",source:esActorCanal(actor)?"ai":"manual",creationChannel:esActorCanal(actor)?"whatsapp_ai":"panel_manual",origin:"native",contactId:contact.id,professionalId:professional.id,serviceId:terms.serviceId,professionalNameSnapshot:professional.name,serviceNameSnapshot:terms.serviceName,priceAmountSnapshot:terms.priceAmount,currencySnapshot:"PYG",countsAsHaircutSnapshot:terms.countsAsHaircut,scheduledAt:new Date(terms.startUtc),durationMinutes:terms.durationMinutes,bufferAfterMinutes:terms.bufferAfterMinutes,endsAtUtc:new Date(terms.endUtc),occupiedUntilUtc:new Date(terms.occupiedUntilUtc),createdAt:clock,updatedAt:clock}).returning();
+  const [b]=await tx.insert(schema.booking).values({id,organizationId:actor.organizationId,agendaVersion:2,kind:"session",status:"agendada",source:canalDe(actor)==="whatsapp_ai"?"ai":"manual",creationChannel:canalDe(actor)??"panel_manual",origin:"native",contactId:contact.id,professionalId:professional.id,serviceId:terms.serviceId,professionalNameSnapshot:professional.name,serviceNameSnapshot:terms.serviceName,priceAmountSnapshot:terms.priceAmount,currencySnapshot:"PYG",countsAsHaircutSnapshot:terms.countsAsHaircut,scheduledAt:new Date(terms.startUtc),durationMinutes:terms.durationMinutes,bufferAfterMinutes:terms.bufferAfterMinutes,endsAtUtc:new Date(terms.endUtc),occupiedUntilUtc:new Date(terms.occupiedUntilUtc),createdAt:clock,updatedAt:clock}).returning();
   await evento(tx,actor,"created",null,b!);await tx.update(schema.barberSlotOffer).set({consumedBookingId:id,consumedAt:clock}).where(scoped(schema.barberSlotOffer.organizationId,actor.organizationId,eq(schema.barberSlotOffer.id,offer.id)));return{ids:[id],changed:true};
  },guard);
 }

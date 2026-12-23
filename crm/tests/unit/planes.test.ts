@@ -64,6 +64,15 @@ describe("moduloInstalado", () => {
     expect(moduloInstalado("agenda", { BARBERIA_CATALOGO: "on" })).toBe(true);
     expect(moduloInstalado("agenda", {})).toBe(false);
   });
+  it("Parte 5: la página de reservas existe donde existe la agenda", () => {
+    expect(moduloInstalado("reservas_web", { BARBERIA_CATALOGO: "on" })).toBe(true);
+    expect(moduloInstalado("reservas_web", {})).toBe(false);
+  });
+  it("Parte 5: la IA agenda en el chat solo con el agente de barbería encendido", () => {
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_CATALOGO: "on", BARBERIA_AGENT: "on" })).toBe(true);
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_CATALOGO: "on" })).toBe(false);
+    expect(moduloInstalado("reservar_en_chat", { BARBERIA_AGENT: "on" })).toBe(false);
+  });
   it("lo que todavía no está construido no se ofrece aunque el plan lo traiga", () => {
     expect(moduloInstalado("avisos_masivos", { BARBERIA_CATALOGO: "on" })).toBe(false);
     expect(moduloInstalado("bandeja", {})).toBe(true);
@@ -77,7 +86,7 @@ describe("planDe / tieneModulo", () => {
     expect(p.planId).toBe("basico");
     expect(p.extras).toEqual(["bandeja"]);
     expect(p.contratados).toEqual(["agenda", "reservas_web", "bandeja"]);
-    expect(p.modulos).toEqual(["agenda", "bandeja"]);
+    expect(p.modulos).toEqual(["agenda", "reservas_web", "bandeja"]);
     expect(p.limites.maxProfessionals).toBe(3);
   });
   it("un negocio sin fila usa el plan por defecto", async () => {

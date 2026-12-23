@@ -9,6 +9,7 @@ import {
   Sparkles,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { canConfigure } from "@/lib/auth/roles";
@@ -99,6 +100,7 @@ export function appNavGroups({
  * Parte 3 — Por rol (ver `src/lib/auth/permisos.ts`):
  * - dueño y administración: Inicio, Agenda, Clientes, WhatsApp y Configuración;
  * - recepción: Inicio (los turnos del día), Agenda, Clientes, WhatsApp y «Mi perfil»;
+ *   Finanzas solo si el dueño la habilitó (Parte 6);
  * - profesional: Inicio, «Mi agenda», «Mis clientes» y «Mi perfil».
  */
 export function agendaNav({
@@ -106,6 +108,7 @@ export function agendaNav({
   role,
   clientes = "Clientes",
   modulos,
+  finanzasCarga = false,
 }: {
   /** Parte 4 — los módulos del plan del negocio (plan × rol). */
   modulos?: readonly string[];
@@ -113,6 +116,8 @@ export function agendaNav({
   role?: string | null;
   /** Fase 5 — el nombre de quien viene, según el rubro. */
   clientes?: string;
+  /** Parte 6 — Recepción habilitada por el dueño para cargar gastos y cerrar la caja. */
+  finanzasCarga?: boolean;
 }): { principales: NavItem[]; ajustes: NavItem } {
   const principales: NavItem[] = [];
   const todo = puede(role, "agenda.todas");
@@ -120,6 +125,8 @@ export function agendaNav({
   if (agenda && puede(role, "agenda.operar")) principales.push({ href: "/bookings", label: todo ? "Agenda" : "Mi agenda", icon: CalendarDays });
   if (puede(role, "agenda.operar")) principales.push({ href: "/contacts", label: puede(role, "clientes.todos") ? clientes : `Mis ${clientes.toLowerCase()}`, icon: UserRound });
   if (permitido(role, "whatsapp", modulos)) principales.push({ href: "/inbox", label: "WhatsApp", icon: MessageCircle, badge: true });
+  // Parte 6 — Finanzas: dueño y administración con el módulo; Recepción, si el dueño la habilitó.
+  if (permitido(role, "finanzas.ver", modulos) || finanzasCarga) principales.push({ href: "/finanzas", label: "Finanzas", icon: Wallet });
   return { principales, ajustes: ajustesDe(role) };
 }
 

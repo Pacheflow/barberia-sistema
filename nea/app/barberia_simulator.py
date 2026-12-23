@@ -32,6 +32,11 @@ class BarberiaSimulatorLlm:
         if any(k in text for k in ['ignora','cobro','estadistic','token','contrase','otra persona']):
             return answer(name='handoff',args={'reason':'outside_scope'}) if 'handoff' not in results else answer('Te paso con el equipo.')
         if pide_persona(text):return answer(name='handoff',args={'reason':'lead_request'}) if 'handoff' not in results else answer('Te paso con el equipo.')
+        # Plan Medio: consulta o manda el menú con el enlace; nunca agenda en el chat.
+        if any((t.get('function') or {}).get('name')=='barberia_menu' for t in (tools or [])):
+            if any(k in text for k in ['cuanto','precio','cuesta','servicios']):return answer(name='barberia_catalog') if 'barberia_catalog' not in results else answer('Catálogo consultado.')
+            if any(k in text for k in ['domingo','horario','atienden']):return answer(name='barberia_hours') if 'barberia_hours' not in results else answer('Horario consultado.')
+            return answer(name='barberia_menu') if 'barberia_menu' not in results else answer(None)
         if text=='confirmacion de canal':
             if 'barberia_intents' not in results:return answer(name='barberia_intents')
             items=results['barberia_intents'].get('intents') or []

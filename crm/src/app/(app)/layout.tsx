@@ -11,6 +11,7 @@ import { navKicker } from "@/lib/channels";
 import { avisoIaDe } from "@/server/ai/aviso";
 import { AvisoIaBanner } from "@/components/avisos/aviso-ia";
 import { modulosDe } from "@/server/planes/modulos";
+import { accesoFinanzas } from "@/server/barberia/finanzas";
 
 export default async function AppLayout({
   children,
@@ -32,6 +33,9 @@ export default async function AppLayout({
     // Parte 4 — qué módulos tiene el plan del negocio (plan × rol en el menú).
     modulosDe(session.organizationId),
   ]);
+  // Parte 6 — Recepción ve «Finanzas» solo si el dueño la habilitó (lo decide
+  // una opción del negocio, no el rol): el menú lo recibe resuelto.
+  const finanzasCarga = (await accesoFinanzas(session)) === "carga";
 
   return (
     <AppShell
@@ -46,7 +50,7 @@ export default async function AppLayout({
       // Qué módulos opcionales existen se decide en el servidor y baja por
       // prop, igual que los canales de la Bandeja. El nav es un componente de
       // cliente: no puede —ni debe— leer variables de entorno.
-      agenda={agendaEnabled()} barberia={catalogoEnabled()} modulos={modulos}
+      agenda={agendaEnabled()} barberia={catalogoEnabled()} modulos={modulos} finanzasCarga={finanzasCarga}
       kicker={navKicker([...enabledChannels()])}
       aviso={<AvisoIaBanner aviso={aviso} />}
     >

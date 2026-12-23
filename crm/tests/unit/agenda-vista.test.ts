@@ -28,7 +28,7 @@ describe("Piedra: estado de un turno, siempre con palabra", () => {
     expect(estadoDe({ ...base, status: "no_show" })).toBe("ausencia");
     expect(estadoDe({ ...base, kind: "block" })).toBe("bloqueo");
     expect(estadoDe({ ...base, kind: "block", status: "cancelada" })).toBe("cancelada");
-    expect(Object.values(ETIQUETA_ESTADO)).toEqual(["Confirmada", "Sin confirmar", "En curso", "Realizada", "Cancelada", "Ausencia", "Bloqueo"]);
+    expect(Object.values(ETIQUETA_ESTADO)).toEqual(["Confirmada", "Esperando respuesta", "Sin confirmar", "En curso", "Realizada", "Cancelada", "Ausencia", "Bloqueo"]);
   });
 
   it("el origen se dice en palabras y nunca «Legado»", () => {

@@ -14,6 +14,7 @@ export const MODULOS = [
   "agenda",
   "reservas_web",
   "whatsapp_ia",
+  "reservar_en_chat",
   "bandeja",
   "confirmacion",
   "finanzas_basicas",
@@ -31,7 +32,8 @@ export type Modulo = (typeof MODULOS)[number];
 export const MODULO_ETIQUETA: Record<Modulo, string> = {
   agenda: "Agenda, profesionales, servicios, horarios, clientes, cobros e Inicio",
   reservas_web: "Página web de reservas",
-  whatsapp_ia: "WhatsApp con IA",
+  whatsapp_ia: "WhatsApp con IA (manda a la página de reservas)",
+  reservar_en_chat: "La IA agenda dentro del chat de WhatsApp",
   bandeja: "Bandeja de WhatsApp con toma humana",
   confirmacion: "Confirmación «Confirmo / Necesito cambiar»",
   finanzas_basicas: "Finanzas básicas",

@@ -448,7 +448,9 @@ async def run_turn(
             {"type": "image_url", "image_url": {"url": uri}} for uri in image_uris
         ]
 
-    if profile.barberia:
+    if profile.barberia_menu:
+        messages.insert(1,{"role":"system","content":"barberia_menu_v1: usar solo herramientas barberia y handoff. En este chat no se agenda: para reservar, cambiar, cancelar o ver turnos, y al saludar por primera vez, llamar barberia_menu, que manda el enlace a la página de reservas y el menú. Precios, profesionales y horario se consultan al CRM, nunca se inventan. No exponer tokens ni hablar de cobros, estadísticas o configuración. Español breve de Paraguay."})
+    elif profile.barberia:
         messages.insert(1,{"role":"system","content":"barberia_agenda_v1: usar solo herramientas barberia y handoff. Consultar datos/reloj/disponibilidad del CRM. Identidad y confirmación nunca del texto ni booleanos del modelo. Antes de mutar: oferta, resumen y botón verificado. No exponer tokens, no agenda legacy, no cobros/estadísticas/configuración. Conservar servicio, fecha, hora y preferencia explícita entre mensajes; cualquiera elimina la preferencia por una persona, no los otros datos. Si falta contexto pedirlo, nunca inventarlo. La persona asignada en una oferta no es una preferencia del cliente. Reconsultar disponibilidad y preparar un resumen nuevo ante cambios. Aclarar horas como las 3. Español breve de Paraguay."})
     # --- LLM con tools ----------------------------------------------------
     runtime = ToolRuntime(
@@ -460,7 +462,7 @@ async def run_turn(
         conversacion_reciente=_conversacion_reciente(history),
         etapas=etapas_siguientes(context),
     )
-    runtime.barberia_confirmation_event = profile.barberia and any(m.type == "interactive" for m in inbound)
+    runtime.barberia_confirmation_event = profile.barberia and not profile.barberia_menu and any(m.type == "interactive" for m in inbound)
     try:
         final_text = await _tool_loop(ctx, messages, runtime)
     except LlmExhausted as exc:
@@ -510,6 +512,10 @@ async def run_turn(
     # historial es lo ya convertido para que el modelo no aprenda de vuelta
     # el formato que el lead ve roto (app/formato.py).
     sent = False
+    if getattr(runtime, "barberia_menu_sent", False):
+        # El CRM ya mandó el enlace y el menú: queda solo en el historial.
+        await ctx.store.add_message(conv.id, "assistant", final_text or "(Te mandé el enlace para reservar y el menú.)")
+        final_text = None
     if final_text and final_text.strip():
         final_text = a_whatsapp(runtime.finalize_reply(final_text.strip()))
     if final_text and final_text.strip():
@@ -747,7 +753,7 @@ async def _tool_loop(
     rounds = 8 if getattr(runtime._profile, "barberia", False) else MAX_TOOL_ROUNDS
     for _ in range(rounds):
         try:
-            current_tools = (__import__("app.barberia",fromlist=["schemas"]).schemas(ctx.agenda_enabled) if getattr(runtime._profile,"barberia",False) else solo_encendidas(
+            current_tools = (__import__("app.barberia",fromlist=["schemas"]).schemas(ctx.agenda_enabled, menu=bool(getattr(runtime._profile,"barberia_menu",False))) if getattr(runtime._profile,"barberia",False) else solo_encendidas(
                     con_mover_etapa(
                         tool_schemas(
                             ctx.agenda_enabled,
@@ -788,7 +794,7 @@ async def _tool_loop(
         for tc in reply.tool_calls:
             result = await runtime.execute(tc.name, tc.arguments)
             if (getattr(runtime._profile, "barberia", False)
-                and tc.name in {"barberia_prepare", "barberia_execute", "barberia_discard", "barberia_clarify", "handoff"}
+                and tc.name in {"barberia_prepare", "barberia_execute", "barberia_discard", "barberia_clarify", "barberia_menu", "handoff"}
                 and isinstance(result, dict) and result.get("ok") is True
                 and getattr(runtime, "barberia_reply", None)):
                 # Texto de una herramienta autorizada, no prosa del modelo.

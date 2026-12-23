@@ -4,6 +4,7 @@ import { mediaDirStatus } from "@/server/media-dir";
 import { leerConfigDespacho } from "@/server/brains/config";
 import { iniciarWorker, tanda } from "@/server/dispatch/worker";
 import { barrido, iniciarBarrido } from "@/server/webhooks/worker";
+import { iniciarConfirmaciones } from "@/server/barberia/confirmacion";
 
 /**
  * 008 — Aviso al arranque si MEDIA_DIR no es escribible. Sin esto, el primer
@@ -100,4 +101,13 @@ export function resumeDispatch(): void {
 export function resumeWebhooks(): void {
   iniciarBarrido();
   void barrido();
+}
+
+/**
+ * Parte 5 — Los pedidos de confirmación de turnos por WhatsApp: una pasada
+ * por minuto. Siempre: sin la plantilla aprobada o sin el módulo no manda
+ * nada.
+ */
+export function resumeConfirmaciones(): void {
+  iniciarConfirmaciones();
 }

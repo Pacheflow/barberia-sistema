@@ -919,7 +919,7 @@ export const booking = pgTable(
     index("booking_org_professional_when_idx").on(t.organizationId, t.professionalId, t.scheduledAt),
     check("booking_agenda_version_ck", sql`${t.agendaVersion} in (1,2) and ${t.version} > 0`),
     check("booking_v2_interval_ck", sql`${t.agendaVersion} = 1 or (${t.professionalId} is not null and ${t.endsAtUtc} is not null and ${t.occupiedUntilUtc} is not null and isfinite(${t.scheduledAt}) and isfinite(${t.endsAtUtc}) and isfinite(${t.occupiedUntilUtc}) and ((${t.kind} = 'session' and ${t.durationMinutes} between 5 and 600) or (${t.kind} = 'block' and ${t.durationMinutes} between 1 and 44640)) and ${t.bufferAfterMinutes} between 0 and 120 and ((${t.timeBasis} = 'estimated' and ${t.endsAtUtc} = ${t.scheduledAt} + ${t.durationMinutes} * interval '1 minute') or (${t.timeBasis} = 'actual' and ${t.entryKind} = 'walk_in' and ${t.actualStartedAt} = ${t.scheduledAt} and ${t.endsAtUtc} = ${t.actualEndedAt})) and ${t.occupiedUntilUtc} = greatest(${t.endsAtUtc},coalesce(${t.actualEndedAt},${t.endsAtUtc}),coalesce(${t.extendedUntilUtc},${t.endsAtUtc})) + ${t.bufferAfterMinutes} * interval '1 minute')`),
-    check("booking_v2_result_ck",sql`${t.agendaVersion}=1 or (${t.creationChannel} in ('panel_manual','whatsapp_ai','whatsapp_human','walk_in','legacy_unknown') and (${t.kind}<>'block' or (${t.actualStartedAt} is null and ${t.actualEndedAt} is null and ${t.completedRecordedAt} is null and ${t.status} in ('agendada','cancelada'))) and (${t.actualStartedAt} is null or (isfinite(${t.actualStartedAt}) and ${t.actualStartedAt}>=${t.scheduledAt})) and (${t.actualEndedAt} is null or (${t.actualStartedAt} is not null and isfinite(${t.actualEndedAt}) and ${t.actualEndedAt}>${t.actualStartedAt})) and (${t.origin}<>'native' or ${t.kind}<>'session' or ${t.status}<>'realizada' or (${t.actualStartedAt} is not null and ${t.actualEndedAt} is not null and ${t.completedRecordedAt} is not null)))`),
+    check("booking_v2_result_ck",sql`${t.agendaVersion}=1 or (${t.creationChannel} in ('panel_manual','whatsapp_ai','whatsapp_human','walk_in','web','legacy_unknown') and (${t.kind}<>'block' or (${t.actualStartedAt} is null and ${t.actualEndedAt} is null and ${t.completedRecordedAt} is null and ${t.status} in ('agendada','cancelada'))) and (${t.actualStartedAt} is null or (isfinite(${t.actualStartedAt}) and ${t.actualStartedAt}>=${t.scheduledAt})) and (${t.actualEndedAt} is null or (${t.actualStartedAt} is not null and isfinite(${t.actualEndedAt}) and ${t.actualEndedAt}>${t.actualStartedAt})) and (${t.origin}<>'native' or ${t.kind}<>'session' or ${t.status}<>'realizada' or (${t.actualStartedAt} is not null and ${t.actualEndedAt} is not null and ${t.completedRecordedAt} is not null)))`),
     check("booking_v4_operation_ck",sql`${t.agendaVersion}=1 or (${t.entryKind} in ('scheduled','walk_in') and ${t.timeBasis} in ('estimated','actual') and (${t.entryKind}<>'walk_in' or (${t.kind}='session' and ${t.creationChannel}='walk_in' and ${t.status}<>'no_show')) and (${t.timeBasis}<>'actual' or (${t.entryKind}='walk_in' and ${t.actualStartedAt} is not null and ${t.actualEndedAt} is not null)) and (${t.extendedUntilUtc} is null or (isfinite(${t.extendedUntilUtc}) and ${t.extendedUntilUtc}>=${t.endsAtUtc} and ${t.kind}='session')) and (${t.completedRecordedAt} is null or (isfinite(${t.completedRecordedAt}) and ${t.actualEndedAt} is not null and ${t.completedRecordedAt}>=${t.actualEndedAt})))`),
     index("booking_completed_idx").on(t.organizationId,t.actualEndedAt,t.professionalId).where(sql`${t.kind}='session' and ${t.status}='realizada' and ${t.isTest}=false`),
     index("booking_received_idx").on(t.organizationId,t.createdAt,t.creationChannel).where(sql`${t.kind}='session' and ${t.entryKind}='scheduled' and ${t.isTest}=false`),
@@ -1682,3 +1682,127 @@ export const organizationPlan = pgTable("organization_plan", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
 });
+
+/* ============================================================
+ * Parte 5 — Confirmación «Confirmo / Necesito cambiar» por WhatsApp
+ * ============================================================ */
+
+/** Lo que elige cada negocio. Sin fila: encendida, 24 h antes. */
+export const barberConfirmationPolicy = pgTable(
+  "barber_confirmation_policy",
+  {
+    organizationId: text("organization_id").primaryKey().references(() => organization.id, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(true),
+    hoursBefore: integer("hours_before").notNull().default(24),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [check("confirmation_policy_hours_ck", sql`${t.hoursBefore} in (2, 24, 48)`)]
+);
+
+/**
+ * Un pedido por turno y por horario: si el turno se mueve, el horario nuevo
+ * puede recibir el suyo, y los botones del pedido viejo dejan de valer.
+ * Se reclama ANTES de llamar a Meta: nunca dos pedidos del mismo turno.
+ */
+export const barberConfirmationRequest = pgTable(
+  "barber_confirmation_request",
+  {
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "cascade" }),
+    bookingId: text("booking_id").notNull(),
+    scheduledAt: timestamp("scheduled_at").notNull(),
+    status: text("status", { enum: ["claimed", "sent", "failed"] }).notNull().default("claimed"),
+    messageId: text("message_id"),
+    error: text("error"),
+    response: text("response", { enum: ["confirmo", "cambiar"] }),
+    requestedAt: timestamp("requested_at").notNull().defaultNow(),
+    respondedAt: timestamp("responded_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.bookingId, t.scheduledAt] }),
+    foreignKey({ name: "confirmation_request_booking_fk", columns: [t.organizationId, t.bookingId], foreignColumns: [booking.organizationId, booking.id] }).onDelete("cascade"),
+    check("confirmation_request_values_ck", sql`${t.status} in ('claimed','sent','failed') and (${t.response} is null or ${t.response} in ('confirmo','cambiar')) and ((${t.response} is null) = (${t.respondedAt} is null))`),
+  ]
+);
+
+/* ============================================================
+ * Parte 6 — Finanzas básicas: gastos y cierres de caja
+ * ============================================================ */
+
+/**
+ * Un gasto cargado a mano. No se borra: se anula con motivo. Entra en la
+ * caja abierta en el momento en que se carga (`created_at`), si se pagó con
+ * efectivo de la caja.
+ */
+export const barberExpense = pgTable(
+  "barber_expense",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "restrict" }),
+    amount: numeric("amount").notNull(),
+    category: text("category", { enum: ["productos", "alquiler", "servicios", "limpieza", "sueldos", "otros"] }).notNull(),
+    detail: text("detail"),
+    method: text("method", { enum: ["cash", "other"] }).notNull(),
+    status: text("status", { enum: ["valid", "voided"] }).notNull().default("valid"),
+    voidReason: text("void_reason"),
+    voidedAt: timestamp("voided_at"),
+    voidedBy: text("voided_by"),
+    voidedByName: text("voided_by_name"),
+    createdBy: text("created_by").notNull(),
+    createdByName: text("created_by_name").notNull(),
+    createdByRole: text("created_by_role").notNull(),
+    operationKey: text("operation_key").notNull(),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("expense_operation_uq").on(t.organizationId, t.createdBy, t.operationKey),
+    index("expense_org_created_idx").on(t.organizationId, t.createdAt),
+    check(
+      "expense_values_ck",
+      sql`${t.amount}>0 and ${t.amount}<=99999999999999 and ${t.amount}=trunc(${t.amount}) and ${t.category} in ('productos','alquiler','servicios','limpieza','sueldos','otros') and ${t.method} in ('cash','other') and ${t.status} in ('valid','voided') and (${t.detail} is null or length(${t.detail}) between 1 and 120) and ((${t.status}='voided') = (${t.voidedAt} is not null)) and (${t.status}<>'voided' or length(${t.voidReason}) between 1 and 200)`
+    ),
+  ]
+);
+
+/**
+ * Un cierre de caja: la caja va de un cierre al siguiente (`opened_at` es el
+ * `closed_at` del anterior; el primero abre al empezar el día en que se usó).
+ * Todo queda congelado al cerrar: un cobro o gasto cargado después entra en
+ * la caja siguiente. No se borra ni se edita.
+ */
+export const barberCashClose = pgTable(
+  "barber_cash_close",
+  {
+    id: text("id").primaryKey(),
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "restrict" }),
+    openedAt: timestamp("opened_at").notNull(),
+    closedAt: timestamp("closed_at").notNull(),
+    /** Lo que quedó del cierre anterior. */
+    openingAmount: numeric("opening_amount").notNull(),
+    cashIn: numeric("cash_in").notNull(),
+    cashInCount: integer("cash_in_count").notNull(),
+    cashOut: numeric("cash_out").notNull(),
+    cashOutCount: integer("cash_out_count").notNull(),
+    expected: numeric("expected").notNull(),
+    counted: numeric("counted").notNull(),
+    difference: numeric("difference").notNull(),
+    reason: text("reason"),
+    withdrawn: numeric("withdrawn").notNull(),
+    remaining: numeric("remaining").notNull(),
+    /** Recepción cuenta sin ver cuánto debería haber. */
+    blind: boolean("blind").notNull().default(false),
+    closedBy: text("closed_by").notNull(),
+    closedByName: text("closed_by_name").notNull(),
+    closedByRole: text("closed_by_role").notNull(),
+    operationKey: text("operation_key").notNull(),
+  },
+  (t) => [
+    uniqueIndex("cash_close_opened_uq").on(t.organizationId, t.openedAt),
+    uniqueIndex("cash_close_operation_uq").on(t.organizationId, t.operationKey),
+    index("cash_close_org_closed_idx").on(t.organizationId, t.closedAt),
+    check(
+      "cash_close_values_ck",
+      sql`${t.closedAt}>${t.openedAt} and ${t.openingAmount}>=0 and ${t.cashIn}>=0 and ${t.cashOut}>=0 and ${t.cashInCount}>=0 and ${t.cashOutCount}>=0 and ${t.counted}>=0 and ${t.counted}<=99999999999999 and ${t.withdrawn}>=0 and ${t.withdrawn}<=${t.counted} and ${t.expected}=${t.openingAmount}+${t.cashIn}-${t.cashOut} and ${t.difference}=${t.counted}-${t.expected} and ${t.remaining}=${t.counted}-${t.withdrawn} and (${t.reason} is null or length(${t.reason}) between 1 and 300)`
+    ),
+  ]
+);

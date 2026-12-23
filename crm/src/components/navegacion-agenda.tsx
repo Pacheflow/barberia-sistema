@@ -36,6 +36,8 @@ export type PropsNavegacionAgenda = {
   agenda: boolean;
   /** Parte 4 — módulos del plan del negocio. */
   modulos: readonly string[];
+  /** Parte 6 — Recepción habilitada en Finanzas. */
+  finanzasCarga?: boolean;
   campana: React.ReactNode;
   version: React.ReactNode;
   versionTitulo: string;
@@ -144,7 +146,7 @@ function useCerrarAfuera(abierto: boolean, cerrar: () => void) {
 }
 
 export function BarraLateralAgenda(p: PropsNavegacionAgenda) {
-  const { principales, ajustes } = agendaNav({ agenda: p.agenda, role: p.role, modulos: p.modulos, clientes: vocabularioDe(p.branding.rubro).clientes });
+  const { principales, ajustes } = agendaNav({ agenda: p.agenda, role: p.role, modulos: p.modulos, finanzasCarga: p.finanzasCarga, clientes: vocabularioDe(p.branding.rubro).clientes });
   const [cuenta, setCuenta] = useState(false);
   const ref = useCerrarAfuera(cuenta, () => setCuenta(false));
   const activo = (href: string) => isAgendaNavActive(p.pathname, href);
@@ -207,7 +209,7 @@ export function BarraLateralAgenda(p: PropsNavegacionAgenda) {
 }
 
 export function BarraInferiorAgenda(p: PropsNavegacionAgenda) {
-  const { principales, ajustes } = agendaNav({ agenda: p.agenda, role: p.role, modulos: p.modulos, clientes: vocabularioDe(p.branding.rubro).clientes });
+  const { principales, ajustes } = agendaNav({ agenda: p.agenda, role: p.role, modulos: p.modulos, finanzasCarga: p.finanzasCarga, clientes: vocabularioDe(p.branding.rubro).clientes });
   const [mas, setMas] = useState(false);
   const ref = useCerrarAfuera(mas, () => setMas(false));
   const cerrarRef = useRef<HTMLButtonElement>(null);

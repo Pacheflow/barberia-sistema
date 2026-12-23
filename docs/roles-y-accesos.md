@@ -60,7 +60,7 @@ Fuentes: `src/server/events/visibilidad.ts`, `src/app/api/events/route.ts`, `src
 
 `drizzle/0032_roles_equipo.sql` añade `audit_log`, `organization_team_setting`, `must_change_password`, `disabled_at` y `professional.user_id`, sus claves/índices, cambia el default de rol y convierte `member` a `recepcion`. `rolDe` también normaliza `member` a Recepción y deniega capacidades a roles desconocidos.
 
-`reception_finance_entry` existe pero esta revisión no encuentra un flujo que habilite Finanzas a Recepción: el PUT de política expone únicamente `professionalsSeeOthers`. No anunciar ese campo como interruptor disponible. Las capacidades `plan`/`negocio.borrar` tampoco demuestran productos o pantallas correspondientes.
+`reception_finance_entry` es, desde la Parte 6, el interruptor «Recepción carga gastos y cierra la caja» de Configuración › Usuarios (solo con `finanzas_basicas` en el plan; apagado por defecto). Ver [finanzas.md](finanzas.md). Las capacidades `plan`/`negocio.borrar` tampoco demuestran productos o pantallas correspondientes.
 
 Se verificaron el archivo y el código, no el estado de una base concreta. No se ejecutaron migraciones. Antes de actualizar datos, comprobar respaldo, journal, aplicación y regresiones en QA.
 

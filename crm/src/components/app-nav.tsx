@@ -70,6 +70,7 @@ export function AppNav({
   agenda = false,
   barberia = false,
   modulos,
+  finanzasCarga = false,
   kicker = "CRM · WhatsApp",
   open = false,
   onClose,
@@ -95,6 +96,8 @@ export function AppNav({
   barberia?: boolean;
   /** Parte 4 — módulos del plan del negocio (plan × rol). */
   modulos: readonly string[];
+  /** Parte 6 — Recepción habilitada en Finanzas. */
+  finanzasCarga?: boolean;
   /** Solo aplica por debajo de `lg`: en escritorio el lateral es fijo. */
   open?: boolean;
   onClose?: () => void;
@@ -257,6 +260,7 @@ export function AppNav({
       apariencia,
       agenda,
       modulos,
+      finanzasCarga,
       campana,
       version: versionTexto,
       versionTitulo,

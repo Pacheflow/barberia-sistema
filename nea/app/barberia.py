@@ -8,7 +8,13 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from app.crm import CrmError, CrmUnreachable
 
-def schemas(enabled:bool=True) -> list[dict[str, Any]]:
+# Parte 5 — Plan Medio (`barberia_menu_v1`): la IA consulta y, para reservar,
+# pide al CRM el menú de dos mensajes con el enlace a la página de reservas.
+# No agenda dentro del chat: eso es de Profesional (`barberia_agenda_v1`).
+CONSULTA={"barberia_catalog","barberia_professionals","barberia_hours","barberia_clarify","handoff"}
+MENU={"barberia_catalog","barberia_professionals","barberia_hours","barberia_menu","handoff"}
+
+def schemas(enabled:bool=True,menu:bool=False) -> list[dict[str, Any]]:
     text={"type":"string","minLength":1,"maxLength":100}
     version={"type":"integer","minimum":1}
     definitions=[
@@ -23,15 +29,16 @@ def schemas(enabled:bool=True) -> list[dict[str, Any]]:
       ("barberia_intents","Consultar confirmaciones verificadas de esta conversación",{},[]),
       ("barberia_execute","Ejecutar intención confirmada por canal; un sí del modelo no autoriza",{"intentId":text},["intentId"]),
       ("barberia_discard","Descartar propuesta sin modificar reserva",{"intentId":text},["intentId"]),
+      ("barberia_menu","Mandar al cliente el enlace a la página de reservas y el menú (Mis reservas, Hablar con alguien). Usar al saludar por primera vez y siempre que quiera reservar, cambiar, cancelar o ver sus turnos: en el chat no se agenda.",{},[]),
       ("handoff","Solicitar una persona y detener herramientas",{"reason":{"type":"string","enum":["lead_request","error","outside_scope"]}},["reason"]),
     ]
-    return [{"type":"function","function":{"name":n,"description":d,"parameters":{"type":"object","properties":p,"required":r,"additionalProperties":False}}} for n,d,p,r in definitions if enabled or n in {"barberia_catalog","barberia_professionals","barberia_hours","barberia_clarify","handoff"}]
+    return [{"type":"function","function":{"name":n,"description":d,"parameters":{"type":"object","properties":p,"required":r,"additionalProperties":False}}} for n,d,p,r in definitions if (n in MENU if menu else n!="barberia_menu" and (enabled or n in CONSULTA))]
 
 def money(value:str)->str:return "Gs. "+f"{int(value):,}".replace(",",".")
 def label(value:str)->str:return datetime.fromisoformat(value.replace("Z","+00:00")).astimezone(ZoneInfo("America/Asuncion")).strftime("%d/%m/%Y %H:%M")
 
 def validate(name:str,args:dict[str,Any])->bool:
-    s=next((x["function"]["parameters"] for x in schemas() if x["function"]["name"]==name),None)
+    s=next((x["function"]["parameters"] for x in schemas()+schemas(menu=True) if x["function"]["name"]==name),None)
     if not s or set(args)-set(s["properties"]) or any(k not in args for k in s["required"]):return False
     for k,v in args.items():
         p=s["properties"][k]
@@ -60,6 +67,8 @@ async def recuperar_ejecucion(runtime:Any,intent_id:str)->dict[str,Any]|None:
 
 async def execute(runtime:Any,name:str,args:dict[str,Any])->dict[str,Any]:
     if not validate(name,args):return {"ok":False,"error":"forbidden_tool_or_arguments"}
+    menu=bool(getattr(getattr(runtime,"_profile",None),"barberia_menu",False))
+    if (name in MENU)!=menu and name not in {"barberia_catalog","barberia_professionals","barberia_hours","handoff"}:return {"ok":False,"error":"forbidden_tool"}
     if getattr(runtime,"barberia_confirmation_event",False) and name not in {"barberia_intents","barberia_execute","barberia_discard","handoff"}:
         return {"ok":False,"error":"confirmation_event_requires_existing_intent","nextTool":"barberia_intents"}
     if name in {"barberia_availability","barberia_offer","barberia_prepare"}:
@@ -74,7 +83,7 @@ async def execute(runtime:Any,name:str,args:dict[str,Any])->dict[str,Any]:
         return {"ok":False,"error":"service_required","nextTool":"barberia_catalog"}
     if name=="barberia_availability" and any(k in args and not __import__('re').fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}",args[k]) for k in ("from","to")):
         return {"ok":False,"error":"date_range_required","instruction":"from y to son fechas YYYY-MM-DD de días completos, nunca horas; o usar day=today/tomorrow sin from/to."}
-    if not runtime._ctx.agenda_enabled and name not in {"barberia_catalog","barberia_professionals","barberia_hours","barberia_clarify","handoff"}:return {"ok":False,"error":"agenda_disabled"}
+    if not runtime._ctx.agenda_enabled and name not in CONSULTA|MENU:return {"ok":False,"error":"agenda_disabled"}
     if runtime.handoff_reason is not None:return {"ok":False,"error":"ai_paused"}
     try:
         if name=="barberia_clarify":
@@ -90,9 +99,14 @@ async def execute(runtime:Any,name:str,args:dict[str,Any])->dict[str,Any]:
             if name=="barberia_hours":
                 days=["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"]
                 fmt=lambda m:f"{m//60:02d}:{m%60:02d}"
-                runtime.barberia_reply="Horario habitual: "+"; ".join(days[i]+": "+(", ".join(fmt(t["start"])+"–"+fmt(t["end"]) for t in spans) or "cerrado") for i,spans in enumerate(result["hours"]["shop"]))+". Consulto disponibilidad actual para cada fecha y barbero."
-            elif name=="barberia_professionals":runtime.barberia_reply="Profesionales: "+", ".join(p["name"] for p in result["professionals"])+". ¿Con quién preferís?"
-            else:runtime.barberia_reply="Servicios: "+"; ".join(s["name"]+": "+money(s["priceAmount"])+f", {s['durationMinutes']} minutos" for s in result["services"])+". ¿Cuál preferís?"
+                runtime.barberia_reply="Horario habitual: "+"; ".join(days[i]+": "+(", ".join(fmt(t["start"])+"–"+fmt(t["end"]) for t in spans) or "cerrado") for i,spans in enumerate(result["hours"]["shop"]))+(". Si querés reservar, te mando el enlace." if menu else ". Consulto disponibilidad actual para cada fecha y barbero.")
+            elif name=="barberia_professionals":runtime.barberia_reply="Profesionales: "+", ".join(p["name"] for p in result["professionals"])+(". Si querés reservar, te mando el enlace." if menu else ". ¿Con quién preferís?")
+            else:runtime.barberia_reply="Servicios: "+"; ".join(s["name"]+": "+money(s["priceAmount"])+f", {s['durationMinutes']} minutos" for s in result["services"])+(". Si querés reservar, te mando el enlace." if menu else ". ¿Cuál preferís?")
+        elif name=="barberia_menu":
+            result=await call("POST","menu")
+            if result.get("sent") is not True:raise CrmError("invalid_menu_dto")
+            # Los mensajes ya salieron por el CRM; esto queda solo en el historial.
+            runtime.barberia_reply="(Te mandé el enlace para reservar y el menú.)";runtime.barberia_menu_sent=True
         elif name=="barberia_availability":
             result=await call("POST","availability",args)
             if not isinstance(result.get("options"),list):raise CrmError("invalid_availability_dto")

@@ -25,14 +25,20 @@ export function moduloInstalado(modulo: Modulo, env: Record<string, string | und
   const catalogo = env.BARBERIA_CATALOGO === "on";
   switch (modulo) {
     case "agenda":
+    // Parte 5 — La página de reservas usa el motor de la agenda.
+    case "reservas_web":
+    // Parte 5 — La confirmación por WhatsApp marca la asistencia en la agenda.
+    case "confirmacion":
+    // Parte 6 — Las finanzas suman los cobros de la agenda.
+    case "finanzas_basicas":
       return catalogo;
     case "bandeja":
     case "whatsapp_ia":
       return true;
-    // Partes 5 y 6: se encienden aquí cuando existan.
-    case "reservas_web":
-    case "confirmacion":
-    case "finanzas_basicas":
+    // Profesional — La IA agenda en el chat con el motor de la agenda (Fase 5).
+    case "reservar_en_chat":
+      return catalogo && env.BARBERIA_AGENT === "on";
+    // Se encienden aquí cuando existan.
     case "recordatorios":
     case "lista_espera":
     case "recuperar_inactivos":
