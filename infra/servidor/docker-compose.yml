@@ -1,0 +1,164 @@
+# Barberia System — el servidor de verdad: panel (crm), IA (nea), PostgreSQL,
+# HTTPS con Caddy y copias de seguridad automáticas.
+#
+# Guía completa: docs/despliegue.md. En corto (desde esta carpeta):
+#   ./generar-env.sh turnos.tubarberia.com   # crea .env con secretos nuevos
+#   docker compose up -d --build
+#   ./copia-ahora.sh                          # una copia en el momento
+#   ./restaurar.sh ultima                     # volver a la última copia
+#
+# Del servidor solo quedan abiertos los puertos web (80 y 443, de Caddy). La
+# base, el panel y la IA no se publican: se hablan por una red interna.
+name: barberia-servidor
+
+x-logs: &logs
+  # Que los registros no llenen el disco: 5 archivos de 10 MB por servicio.
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    <<: *logs
+    environment:
+      POSTGRES_USER: barberia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: barberia
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U barberia -d barberia]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  crm:
+    image: barberia-sistema/crm:servidor
+    pull_policy: never
+    <<: *logs
+    build:
+      context: ../../crm
+      dockerfile: Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    environment:
+      # La dirección pública. Con DOMAIN alcanza; APP_BASE_URL solo para probar
+      # en otro puerto (p. ej. https://localhost:8448).
+      APP_BASE_URL: ${APP_BASE_URL:-https://${DOMAIN:?Falta DOMAIN en .env}}
+      DATABASE_URL: postgresql://barberia:${POSTGRES_PASSWORD:?}@postgres:5432/barberia
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Falta BETTER_AUTH_SECRET}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Falta ENCRYPTION_KEY}
+      META_WEBHOOK_VERIFY_TOKEN: ${META_WEBHOOK_VERIFY_TOKEN:?Falta META_WEBHOOK_VERIFY_TOKEN}
+      META_APP_SECRET: ${META_APP_SECRET:-}
+      BOT_API_KEY: ${BOT_API_KEY:?Falta BOT_API_KEY}
+      BRAIN_DISPATCH_URL: http://nea:8000/vocero/dispatch
+      BRAIN_HEALTH_URL: http://nea:8000/health
+      # El proveedor de IA se configura en Configuración → IA; esto es el respaldo.
+      OPENROUTER_API_TOKEN: ${OPENROUTER_API_TOKEN:-}
+      SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
+      BARBERIA_CATALOGO: "on"
+      BARBERIA_AGENT: "on"
+      BARBERIA_SIMULATOR: "off"
+      BARBERIA_META_SIMULATOR: "off"
+      # Nunca en un servidor: el WhatsApp simulado es solo para pruebas.
+      WA_MOCK_ENABLED: "false"
+      TZ: UTC
+    networks: [default, salida]
+    volumes:
+      - crm_data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  nea:
+    image: barberia-sistema/nea:servidor
+    pull_policy: never
+    <<: *logs
+    build:
+      context: ../../nea
+      dockerfile: Dockerfile
+      args:
+        NEA_VERSION: ${NEA_VERSION:-0.3.0}
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-}
+    environment:
+      CRM_BASE_URL: http://crm:3000
+      CRM_BOT_API_KEY: ${BOT_API_KEY:?}
+      DATABASE_URL: postgresql://barberia:${POSTGRES_PASSWORD:?}@postgres:5432/barberia
+      DATABASE_SCHEMA: nea
+      AGENT_TIMEZONE: America/Asuncion
+      # Vacío: la IA contesta a todos. Con números (separados por coma), solo a esos.
+      ALLOWED_WA_IDS: ${ALLOWED_WA_IDS:-}
+      # Sin clave propia: Nea usa el proxy de IA del CRM (/api/bot/llm).
+      LLM_API_KEY: ""
+      LLM_MODEL: ${LLM_MODEL:-gpt-5.4-mini}
+      LLM_PROVIDER_LABEL: crm-proxy
+      BARBERIA_SIMULATOR: "false"
+      TZ: UTC
+    networks: [default, salida]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      crm:
+        condition: service_healthy
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    <<: *logs
+    environment:
+      DOMAIN: ${DOMAIN:?Falta DOMAIN en .env}
+    ports:
+      - ${HTTP_PORT:-80}:80
+      - ${HTTPS_PORT:-443}:443
+      - ${HTTPS_PORT:-443}:443/udp
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificados: si se pierden, Caddy los vuelve a pedir solo.
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [default, salida]
+    depends_on:
+      crm:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Copias de seguridad: base de datos y archivos (fotos, adjuntos, logo) todas
+  # las noches, en la carpeta COPIAS_DIR del servidor. Guarda COPIAS_DIAS días.
+  copias:
+    image: postgres:16-alpine
+    <<: *logs
+    entrypoint: ["/bin/sh", "/scripts/arrancar.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: barberia
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      PGDATABASE: barberia
+      COPIAS_DIAS: ${COPIAS_DIAS:-14}
+      TZ: UTC
+    volumes:
+      - ./copias:/scripts:ro
+      - ${COPIAS_DIR:-./respaldos}:/copias
+      - crm_data:/datos-crm
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  pg_data:
+  crm_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  # Interna: sin salida a internet ni puertos publicados.
+  default:
+    internal: true
+  # Con salida: Caddy (certificados y puertos web), el panel (Meta) y la IA.
+  salida:
+    driver: bridge
