@@ -75,10 +75,16 @@ export async function createTemplate(
     body: string;
     /** Un ejemplo por variable, en orden; es lo que ve quien revisa en Meta. */
     examples?: string[];
+    /** Botones de respuesta rápida (hasta 3, de 25 caracteres como mucho). */
+    quickReplies?: string[];
   }
 ): Promise<TemplateRow> {
   const variableError = validateBodyVariables(input.body);
   if (variableError) throw new TemplateError("invalid", variableError);
+  const botones = input.quickReplies ?? [];
+  if (botones.length > 3 || botones.some((b) => !b.trim() || b.length > 25)) {
+    throw new TemplateError("invalid", "Hasta 3 botones de respuesta, de 25 caracteres como mucho");
+  }
 
   const creds = await getCredentialsByOrg(organizationId);
   if (!creds) {
@@ -121,6 +127,14 @@ export async function createTemplate(
                 ? { example: { body_text: [examples] } }
                 : {}),
             },
+            ...(botones.length > 0
+              ? [
+                  {
+                    type: "BUTTONS",
+                    buttons: botones.map((text) => ({ type: "QUICK_REPLY", text })),
+                  },
+                ]
+              : []),
           ],
         },
       }
@@ -285,6 +299,8 @@ export async function sendTemplate(input: {
   conversationId: string;
   templateId: string;
   variables?: string[];
+  /** El dato que vuelve con cada botón de respuesta rápida, en orden. */
+  buttonPayloads?: string[];
 }): Promise<{ messageId: string }> {
   const db = getDb();
 
@@ -366,6 +382,7 @@ export async function sendTemplate(input: {
     );
   }
 
+  const botones = input.buttonPayloads ?? [];
   const waMessageId = await callGraphSend(creds, {
     messaging_product: "whatsapp",
     ...destinatario,
@@ -373,13 +390,18 @@ export async function sendTemplate(input: {
     template: {
       name: template.name,
       language: { code: template.language },
-      ...(variableCount > 0
+      ...(variableCount > 0 || botones.length > 0
         ? {
             components: [
-              {
-                type: "body",
-                parameters: values.map((text) => ({ type: "text", text })),
-              },
+              ...(variableCount > 0
+                ? [{ type: "body", parameters: values.map((text) => ({ type: "text", text })) }]
+                : []),
+              ...botones.map((payload, index) => ({
+                type: "button",
+                sub_type: "quick_reply",
+                index: String(index),
+                parameters: [{ type: "payload", payload }],
+              })),
             ],
           }
         : {}),

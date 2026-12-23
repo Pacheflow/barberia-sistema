@@ -16,6 +16,7 @@ import { getBranding } from "@/server/branding";
 import { isVoceroName } from "@/lib/brand";
 import { getOrCreateContactByIdentity } from "@/server/inbox/identity";
 import { listarCatalogo } from "./catalogo";
+import { confirmaPorWhatsapp } from "./confirmacion";
 import { leerHorarios, type Tx } from "./horarios";
 import { diaLocal } from "./disponibilidad";
 import {
@@ -107,7 +108,7 @@ export async function negocioWeb(slug: string, ahora = new Date()): Promise<Nego
     zona: n.zona,
     ...plazo(n, ahora),
     // Medio en adelante, cuando exista el envío (módulo `confirmacion`).
-    confirmaPorWhatsapp: await tieneModulo(n.id, "confirmacion"),
+    confirmaPorWhatsapp: await confirmaPorWhatsapp(n.id),
     servicios,
     profesionales: cat.professionals.filter(p => p.active && conServicio.has(p.id)).map(p => ({ id: p.id, nombre: p.name })),
   };
@@ -252,8 +253,11 @@ export async function reservarWeb(slug: string, input: { visitante: string; offe
     contactId = delChat.id;
   } else {
     try {
-      const { contact } = await getOrCreateContactByIdentity(n.id, { identity: phone, phone, waUserId: null, profileName: input.name });
+      const { contact, isNew } = await getOrCreateContactByIdentity(n.id, { identity: phone, phone, waUserId: null, profileName: input.name });
       contactId = contact.id;
+      // El nombre lo escribió el cliente: el perfil de WhatsApp no lo pisa
+      // cuando conteste por el chat (p. ej. «Confirmo»).
+      if (isNew) await getDb().update(schema.contact).set({ nameSource: "manual" }).where(scoped(schema.contact.organizationId, n.id, eq(schema.contact.id, contact.id)));
     } catch {
       throw new CatalogoError(409, "contact_ambiguous", "No pudimos reconocer tu número. Comunicate con el negocio para reservar.");
     }

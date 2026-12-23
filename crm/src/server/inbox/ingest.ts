@@ -1,5 +1,7 @@
 import { entradaWhatsappBarberia } from "@/server/barberia/whatsapp";
 import { agenteHabilitado } from "@/server/barberia/agente";
+import { entradaConfirmacion } from "@/server/barberia/confirmacion";
+import { leerBotonConfirmacion } from "@/lib/barberia-confirmacion";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
@@ -306,6 +308,13 @@ export async function processMessagesValue(value: WebhookValue, verified = false
       console.warn(
         `[webhook] mensaje ${msg.id} sin identidad utilizable (sin from ni from_user_id): descartado`
       );
+      continue;
+    }
+    // Parte 5 — «Confirmo» / «Necesito cambiar» del pedido de confirmación:
+    // los contesta el CRM, con o sin IA. Solo con el webhook firmado.
+    const confirmacion = verified && msg.type === "button" ? leerBotonConfirmacion(msg.button?.payload) : null;
+    if (confirmacion) {
+      await entradaConfirmacion(organizationId, resolved, msg, confirmacion);
       continue;
     }
     if (verified && agenteHabilitado() && (msg.type === "text" || BUTTON_REPLY_TYPES.has(msg.type))) {

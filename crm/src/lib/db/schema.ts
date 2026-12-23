@@ -1682,3 +1682,45 @@ export const organizationPlan = pgTable("organization_plan", {
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
 });
+
+/* ============================================================
+ * Parte 5 — Confirmación «Confirmo / Necesito cambiar» por WhatsApp
+ * ============================================================ */
+
+/** Lo que elige cada negocio. Sin fila: encendida, 24 h antes. */
+export const barberConfirmationPolicy = pgTable(
+  "barber_confirmation_policy",
+  {
+    organizationId: text("organization_id").primaryKey().references(() => organization.id, { onDelete: "cascade" }),
+    enabled: boolean("enabled").notNull().default(true),
+    hoursBefore: integer("hours_before").notNull().default(24),
+    updatedAt: timestamp("updated_at").notNull().defaultNow(),
+    updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+  },
+  (t) => [check("confirmation_policy_hours_ck", sql`${t.hoursBefore} in (2, 24, 48)`)]
+);
+
+/**
+ * Un pedido por turno y por horario: si el turno se mueve, el horario nuevo
+ * puede recibir el suyo, y los botones del pedido viejo dejan de valer.
+ * Se reclama ANTES de llamar a Meta: nunca dos pedidos del mismo turno.
+ */
+export const barberConfirmationRequest = pgTable(
+  "barber_confirmation_request",
+  {
+    organizationId: text("organization_id").notNull().references(() => organization.id, { onDelete: "cascade" }),
+    bookingId: text("booking_id").notNull(),
+    scheduledAt: timestamp("scheduled_at").notNull(),
+    status: text("status", { enum: ["claimed", "sent", "failed"] }).notNull().default("claimed"),
+    messageId: text("message_id"),
+    error: text("error"),
+    response: text("response", { enum: ["confirmo", "cambiar"] }),
+    requestedAt: timestamp("requested_at").notNull().defaultNow(),
+    respondedAt: timestamp("responded_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.organizationId, t.bookingId, t.scheduledAt] }),
+    foreignKey({ name: "confirmation_request_booking_fk", columns: [t.organizationId, t.bookingId], foreignColumns: [booking.organizationId, booking.id] }).onDelete("cascade"),
+    check("confirmation_request_values_ck", sql`${t.status} in ('claimed','sent','failed') and (${t.response} is null or ${t.response} in ('confirmo','cambiar')) and ((${t.response} is null) = (${t.respondedAt} is null))`),
+  ]
+);

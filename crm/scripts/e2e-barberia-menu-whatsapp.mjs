@@ -63,6 +63,8 @@ const [{ id: org }] = await db`select id from organization where slug = ${negoci
 const [planAntes] = await db`select plan_id from organization_plan where organization_id = ${org}`;
 const [credAntes] = await db`select phone_number_id from meta_credentials where organization_id = ${org}`;
 assert.ok(!credAntes, "el negocio de QA ya tiene un número conectado: no se toca");
+// Al conectar el número se pide sola la plantilla de la confirmación (Parte 5).
+const [tplAntes] = await db`select id from template where organization_id = ${org} and name = 'confirmacion_turno'`;
 const usarPlan = async (plan) => {
   await db`insert into organization_plan (organization_id, plan_id) values (${org}, ${plan}) on conflict (organization_id) do update set plan_id = ${plan}, updated_at = now()`;
   // La caché del plan dura 30 s: se espera a que la app vea el cambio.
@@ -194,6 +196,7 @@ try {
 } finally {
   // Deja el negocio de QA como estaba.
   await db`delete from meta_credentials where organization_id = ${org} and phone_number_id = ${PHONE_ID}`;
+  if (!tplAntes) await db`delete from template where organization_id = ${org} and name = 'confirmacion_turno'`;
   if (planAntes) await db`update organization_plan set plan_id = ${planAntes.plan_id}, updated_at = now() where organization_id = ${org}`;
   if (perfilCreado) await db`delete from agent_profile where organization_id = ${org} and id = ${"ap_qa_menu_" + suf}`;
   await db.end();

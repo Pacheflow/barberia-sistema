@@ -27,6 +27,8 @@ export function moduloInstalado(modulo: Modulo, env: Record<string, string | und
     case "agenda":
     // Parte 5 — La página de reservas usa el motor de la agenda.
     case "reservas_web":
+    // Parte 5 — La confirmación por WhatsApp marca la asistencia en la agenda.
+    case "confirmacion":
       return catalogo;
     case "bandeja":
     case "whatsapp_ia":
@@ -35,7 +37,6 @@ export function moduloInstalado(modulo: Modulo, env: Record<string, string | und
     case "reservar_en_chat":
       return catalogo && env.BARBERIA_AGENT === "on";
     // Partes 5 y 6: se encienden aquí cuando existan.
-    case "confirmacion":
     case "finanzas_basicas":
     case "recordatorios":
     case "lista_espera":

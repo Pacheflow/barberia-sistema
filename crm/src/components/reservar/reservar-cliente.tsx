@@ -296,7 +296,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
             <span className="flex h-full items-center border-r border-border bg-subtle px-3 text-[15px] text-text-2">+595</span>
             <input value={tel} onChange={e => setTel(e.target.value)} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="981 123 456" maxLength={30} aria-describedby="ayuda-tel" className="h-full min-w-0 flex-1 bg-transparent px-3 text-[16px] outline-none" />
           </span>
-          <span id="ayuda-tel" className="mt-1.5 block text-[13px] text-text-3">{conWa ? "Te mandamos la confirmación por WhatsApp a este número." : "Para que el negocio te pueda avisar si hay algún cambio. Si ya viniste, te reconocemos por este número."}</span>
+          <span id="ayuda-tel" className="mt-1.5 block text-[13px] text-text-3">{conWa ? "Antes del turno te escribimos a este número para que lo confirmes." : "Para que el negocio te pueda avisar si hay algún cambio. Si ya viniste, te reconocemos por este número."}</span>
         </label>
         <button type="submit" hidden aria-hidden tabIndex={-1} />
       </form>
@@ -316,14 +316,14 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       <div className="space-y-2">
         <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-success-tint text-[22px] text-success-text">✓</span>
         {tituloDe(cambiado ? "Turno cambiado" : `¡Listo${nombre ? `, ${primerNombre(nombre)}` : ""}!`)}
-        <p className="text-text-2">{cambiado ? "Tu turno quedó en el horario nuevo." : "Tu turno quedó reservado."}{conWa ? " Te mandamos la confirmación por WhatsApp." : ""}</p>
+        <p className="text-text-2">{cambiado ? "Tu turno quedó en el horario nuevo." : "Tu turno quedó reservado."}{conWa ? " Antes del turno te pedimos por WhatsApp que lo confirmes." : ""}</p>
       </div>
       {tarjetaTurno}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="button" onClick={() => archivoCalendario(turno, negocio.nombre)} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl border border-border-strong bg-background px-4 font-semibold", FOCO)}>Agregar a mi calendario</button>
         <button type="button" onClick={() => irA("turno")} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl border border-border-strong bg-background px-4 font-semibold", FOCO)}>Cambiar o cancelar</button>
       </div>
-      <p className="text-[14px] text-text-2">{conWa ? "Podés cambiar o cancelar hasta 2 horas antes, desde acá o desde el enlace del WhatsApp." : "Guardá esta página: desde acá podés cambiar o cancelar hasta 2 horas antes."}</p>
+      <p className="text-[14px] text-text-2">{conWa ? "Guardá esta página: desde acá, o desde el WhatsApp que te mandamos antes del turno, podés cambiar o cancelar hasta 2 horas antes." : "Guardá esta página: desde acá podés cambiar o cancelar hasta 2 horas antes."}</p>
       <button type="button" onClick={otraReserva} className={cn("text-[15px] font-medium underline underline-offset-2", FOCO)}>Reservar otro turno</button>
     </div>
   );
@@ -361,7 +361,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const vistaCancelado = turno && (
     <div className="space-y-4">
       {tituloDe("Turno cancelado")}
-      <p className="text-text-2">Liberamos el horario del {fechaTexto(turno.inicioUtc)}.{conWa ? " Te lo confirmamos por WhatsApp." : ""}</p>
+      <p className="text-text-2">Liberamos el horario del {fechaTexto(turno.inicioUtc)}.</p>
       <button type="button" onClick={otraReserva} className={cn("h-12 rounded-xl bg-brand px-6 font-semibold text-brand-fg hover:bg-brand-hover", FOCO)}>Reservar otro turno</button>
     </div>
   );

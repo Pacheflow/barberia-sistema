@@ -20,7 +20,7 @@ Cambiar o cancelar se puede **hasta 2 horas antes** y solo si el horario nuevo e
 ## Por plan
 
 - **Básico:** la página, y nada sale por WhatsApp.
-- **Medio en adelante:** los textos mencionan la confirmación por WhatsApp. Se encienden cuando exista el módulo `confirmacion`; hasta entonces la página habla como en Básico, para no prometer un mensaje que no se envía.
+- **Medio en adelante:** con la confirmación prendida y su plantilla aprobada, los textos avisan que antes del turno se le pide la confirmación por WhatsApp. Si no, la página habla como en Básico, para no prometer un mensaje que no se envía. Ver [confirmacion-whatsapp.md](confirmacion-whatsapp.md).
 - **Sin el módulo `reservas_web`, o con la agenda sin activar:** la página y su API responden 404.
 
 ## Desde WhatsApp
@@ -94,6 +94,5 @@ Meta corta los rótulos de botón en 20 caracteres, por eso no dicen «Quiero ha
 
 ## Pendiente
 
-- La confirmación «Confirmo / Necesito cambiar» por WhatsApp (módulo `confirmacion`). Cada negocio elige con cuánta anticipación sale. Como sale fuera de la ventana de 24 h, necesita una plantilla aprobada por Meta, con botones.
 - Que cada negocio pueda elegir si muestra precios y si ofrece «El primero libre».
 - El logo y la dirección del negocio en el encabezado.

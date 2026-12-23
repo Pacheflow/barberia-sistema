@@ -48,7 +48,9 @@ mostrar lo que el plan nuevo no incluye.
 Las banderas de despliegue siguen mandando sobre lo instalado. Por ejemplo,
 `BARBERIA_CATALOGO` apaga la agenda aunque el plan la incluya (y con ella la
 página de reservas, que usa su motor). La página de reservas (`reservas_web`)
-ya existe: ver [reservas-web.md](reservas-web.md). Los módulos que todavía no
+ya existe: ver [reservas-web.md](reservas-web.md). La confirmación por WhatsApp
+(`confirmacion`) también, con la misma bandera: ver
+[confirmacion-whatsapp.md](confirmacion-whatsapp.md). Los módulos que todavía no
 están construidos (el resto de las Partes 5 y 6) figuran en los planes, pero no
 se ofrecen hasta que existan (`moduloInstalado`).
 

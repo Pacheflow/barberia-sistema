@@ -24,13 +24,16 @@ export type TurnoVista = {
   actualEndedAt?: string | null;
   entryKind?: string | null;
   creationChannel?: string | null;
+  /** Parte 5 — Salió el pedido de confirmación por WhatsApp y no contestó (todavía). */
+  esperandoRespuesta?: boolean;
 };
 
-export type Estado = "confirmada" | "sin_confirmar" | "en_curso" | "realizada" | "cancelada" | "ausencia" | "bloqueo";
+export type Estado = "confirmada" | "esperando" | "sin_confirmar" | "en_curso" | "realizada" | "cancelada" | "ausencia" | "bloqueo";
 
 /**
  * El estado que se ve. «Confirmada» = asistencia confirmada; «Sin confirmar» =
- * agendada sin confirmar; «En curso» = iniciada y sin terminar.
+ * agendada sin confirmar; «Esperando respuesta» = se le pidió la confirmación
+ * por WhatsApp y todavía puede contestar; «En curso» = iniciada y sin terminar.
  */
 export function estadoDe(b: TurnoVista): Estado {
   // Un bloqueo retirado se lee «Cancelada», no «Bloqueo».
@@ -39,12 +42,14 @@ export function estadoDe(b: TurnoVista): Estado {
   if (b.status === "no_show") return "ausencia";
   if (b.status === "realizada") return "realizada";
   if (b.actualStartedAt && !b.actualEndedAt) return "en_curso";
-  return b.attendanceConfirmedAt ? "confirmada" : "sin_confirmar";
+  if (b.attendanceConfirmedAt) return "confirmada";
+  return b.esperandoRespuesta ? "esperando" : "sin_confirmar";
 }
 
 /** Siempre con palabra, nunca solo color. */
 export const ETIQUETA_ESTADO: Record<Estado, string> = {
   confirmada: "Confirmada",
+  esperando: "Esperando respuesta",
   sin_confirmar: "Sin confirmar",
   en_curso: "En curso",
   realizada: "Realizada",
@@ -56,6 +61,7 @@ export const ETIQUETA_ESTADO: Record<Estado, string> = {
 /** Clases de cada estado (tokens del tema; el acento es el del negocio). */
 export const ESTILO_ESTADO: Record<Estado, { chip: string; barra: string; tarjeta: string; texto: string }> = {
   confirmada: { chip: "bg-success-tint text-success-text", barra: "bg-brand", tarjeta: "border-border bg-background", texto: "text-foreground" },
+  esperando: { chip: "bg-brand-tint text-brand-text", barra: "bg-brand-soft", tarjeta: "border-dashed border-border-strong bg-background", texto: "text-foreground" },
   sin_confirmar: { chip: "bg-warning-tint text-warning-text", barra: "bg-warning", tarjeta: "border-dashed border-warning-soft bg-background", texto: "text-foreground" },
   en_curso: { chip: "bg-background text-brand-text", barra: "bg-brand", tarjeta: "border-transparent bg-brand-tint", texto: "text-foreground" },
   realizada: { chip: "bg-secondary text-text-2", barra: "bg-border-strong", tarjeta: "border-border bg-subtle", texto: "text-foreground" },
