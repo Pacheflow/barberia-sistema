@@ -6,6 +6,7 @@ import { CatalogoError } from "@/lib/barberia-error";
 import {
   normalizarCelular,
   puedeGestionar,
+  resumenHorario,
   type ClienteWeb,
   type HorarioWeb,
   type NegocioWeb,
@@ -14,6 +15,7 @@ import {
 import { tieneModulo } from "@/server/planes/modulos";
 import { getBranding } from "@/server/branding";
 import { isVoceroName } from "@/lib/brand";
+import { urlPortada } from "@/lib/portada";
 import { getOrCreateContactByIdentity } from "@/server/inbox/identity";
 import { getOrCreateConversation } from "@/server/inbox/ingest";
 import { sendInteractive } from "@/server/inbox/send";
@@ -50,7 +52,7 @@ import {
 
 const SIN_PAGINA = new CatalogoError(404, "not_found", "Esta página de reservas no existe");
 
-type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number };
+type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number; horario: string | null };
 
 /** El negocio de la página, o null si no existe o no tiene reservas por la página. */
 export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
@@ -60,7 +62,7 @@ export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
   if (!org?.slug || !(await tieneModulo(org.id, "reservas_web"))) return null;
   const h = await leerHorarios(org.id);
   if (h.policy.mode !== "barber") return null;
-  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead };
+  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead, horario: resumenHorario(h.shop) };
 }
 
 async function negocioOError(slug: string): Promise<Negocio> {
@@ -123,6 +125,12 @@ export async function negocioWeb(slug: string, ahora = new Date()): Promise<Nego
     whatsapp: await chatDelNegocio(n.id),
     servicios,
     profesionales: cat.professionals.filter(p => p.active && conServicio.has(p.id)).map(p => ({ id: p.id, nombre: p.name })),
+    ciudad: marca?.ciudad ?? null,
+    direccion: marca?.direccion ?? null,
+    mapsUrl: marca?.mapsUrl ?? null,
+    portada: urlPortada(marca?.portada ?? null, n.slug),
+    horario: n.horario,
+    subtitulo: marca?.rubro === "barberia" ? "Barber club" : null,
   };
 }
 

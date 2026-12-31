@@ -99,7 +99,51 @@ export type NegocioWeb = {
   whatsapp: string | null;
   servicios: { id: string; nombre: string; minutos: number; precio: string; profesionales: string[] }[];
   profesionales: { id: string; nombre: string }[];
+  /** Brasa — De Configuración › Marca; null esconde su línea. */
+  ciudad: string | null;
+  direccion: string | null;
+  mapsUrl: string | null;
+  /** URL pública de la foto de portada, con su versión. */
+  portada: string | null;
+  /** «Lun a Sáb, 9:00 a 19:00», desde el horario del local. */
+  horario: string | null;
+  /** «Barber club» junto al nombre, en la barbería. */
+  subtitulo: string | null;
 };
+
+const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+
+/**
+ * Brasa — El horario del local en una línea para la cabecera de reservas:
+ * días seguidos con el mismo horario se agrupan («Lun a Sáb, 9:00 a 19:00»).
+ * `semana[0]` es el domingo; se lee de lunes a domingo. Sin días abiertos, null.
+ */
+export function resumenHorario(semana: { start: number; end: number }[][]): string | null {
+  const orden = [1, 2, 3, 4, 5, 6, 0];
+  const franja = (d: number) => {
+    const t = semana[d] ?? [];
+    if (t.length === 0) return null;
+    return `${hhmm(Math.min(...t.map(x => x.start)))} a ${hhmm(Math.max(...t.map(x => x.end)))}`;
+  };
+  const grupos: { desde: number; hasta: number; franja: string }[] = [];
+  for (const d of orden) {
+    const f = franja(d);
+    const ultimo = grupos[grupos.length - 1];
+    if (!f) { grupos.push({ desde: -1, hasta: -1, franja: "" }); continue; }
+    if (ultimo && ultimo.franja === f && orden.indexOf(ultimo.hasta) === orden.indexOf(d) - 1) ultimo.hasta = d;
+    else grupos.push({ desde: d, hasta: d, franja: f });
+  }
+  const abiertos = grupos.filter(g => g.franja);
+  if (abiertos.length === 0) return null;
+  return abiertos
+    .map(g => {
+      const n = orden.indexOf(g.hasta) - orden.indexOf(g.desde);
+      const dias = n === 0 ? DIAS_CORTOS[g.desde] : `${DIAS_CORTOS[g.desde]} ${n === 1 ? "y" : "a"} ${DIAS_CORTOS[g.hasta]}`;
+      return `${dias}, ${g.franja}`;
+    })
+    .join(" · ");
+}
 
 export type HorarioWeb = { dia: string; startUtc: string; hora: string; profesionales: { id: string; nombre: string }[] };
 

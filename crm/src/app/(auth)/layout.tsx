@@ -4,6 +4,8 @@ import { getBranding } from "@/server/branding";
 import { enabledChannels } from "@/server/channels/enabled";
 import { productName } from "@/lib/channels";
 import { BrandLogo } from "@/components/brand-mark";
+import { aparienciaActual } from "@/server/apariencia";
+import { EscenaIngreso } from "@/components/escena-ingreso";
 
 /**
  * Pantalla de entrada con la escenografía del hero de vocerocrm.com: papel
@@ -14,8 +16,25 @@ import { BrandLogo } from "@/components/brand-mark";
 export default async function AuthLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const branding = await getBranding().catch(() => DEFAULT_BRANDING);
+  const [branding, tema] = await Promise.all([
+    getBranding().catch(() => DEFAULT_BRANDING),
+    aparienciaActual()
+      .then((a) => a.apariencia.tema)
+      .catch(() => null),
+  ]);
   const vocero = isVoceroName(branding.name);
+  // Brasa — La barbería entra por su propia puerta: el nombre gigante a la
+  // izquierda (detrás de la foto de portada) y el formulario a la derecha.
+  if (tema === "brasa") {
+    return (
+      <main className="grid min-h-dvh bg-subtle lg:grid-cols-2">
+        <EscenaIngreso branding={branding} />
+        <div className="flex items-center justify-center px-5 py-10 sm:px-8 lg:py-16">
+          <div className="w-full max-w-[375px]">{children}</div>
+        </div>
+      </main>
+    );
+  }
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-subtle p-4">
       <div className="brand-grid absolute inset-0" aria-hidden />

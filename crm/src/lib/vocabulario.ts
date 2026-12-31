@@ -47,7 +47,7 @@ const BASE = {
 };
 
 export const VOCABULARIOS: Record<Rubro, Vocabulario> = {
-  barberia: { ...BASE, rubro: "barberia", nombre: "Barbería", profesional: "Barbero", profesionales: "Barberos", acento: "#9a4a26" },
+  barberia: { ...BASE, rubro: "barberia", nombre: "Barbería", profesional: "Barbero", profesionales: "Barberos", acento: "#d2301a" },
   peluqueria: { ...BASE, rubro: "peluqueria", nombre: "Peluquería", profesional: "Estilista", profesionales: "Estilistas", acento: "#9a4a26" },
   spa: { ...BASE, rubro: "spa", nombre: "Spa", profesional: "Terapeuta", profesionales: "Terapeutas", acento: "#3f7458" },
   estetica: { ...BASE, rubro: "estetica", nombre: "Estética", profesional: "Esteticista", profesionales: "Esteticistas", acento: "#8b3a62" },

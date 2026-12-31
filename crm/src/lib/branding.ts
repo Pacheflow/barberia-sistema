@@ -47,6 +47,18 @@ export type Branding = {
   rubro: Rubro;
   /** Ciudad o barrio, bajo el nombre en la barra lateral. Opcional. */
   ciudad: string | null;
+  /**
+   * Brasa — Foto del local o del barbero para el ingreso y la página de
+   * reservas. Igual que el icono: solo tipo y versión, el archivo vive en el
+   * volumen de medios. Sin foto se ve el degradado con el nombre.
+   */
+  portada: BrandingFavicon | null;
+  /** Brasa — Dirección del local («Av. España 1234»). Opcional. */
+  direccion: string | null;
+  /** Brasa — Enlace «Cómo llegar» (Google Maps u otro mapa, https). Opcional. */
+  mapsUrl: string | null;
+  /** Brasa — Año de apertura: «Barbería desde 2016». Opcional. */
+  apertura: number | null;
 };
 
 export const DEFAULT_BRANDING: Branding = {
@@ -58,7 +70,24 @@ export const DEFAULT_BRANDING: Branding = {
   favicon: null,
   rubro: RUBRO_POR_DEFECTO,
   ciudad: null,
+  portada: null,
+  direccion: null,
+  mapsUrl: null,
+  apertura: null,
 };
+
+/** El primer año aceptado como apertura (y el tope es el año en curso). */
+export const APERTURA_MINIMA = 1900;
+
+/** Solo enlaces https: se abren desde una página pública. */
+export function esEnlaceMapa(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && value.length <= 500;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Presets del diseño Piedra, uno por rubro (más la tinta por defecto). Todos
@@ -366,12 +395,21 @@ export function normalizeBranding(input: Partial<Branding> | null): Branding {
     : DEFAULT_BRANDING.currency;
   // El icono no se toca desde el formulario de marca: se sube y se quita por
   // su propia ruta. Un PUT de nombre/color no debe borrarlo de rebote.
-  const f = input?.favicon;
-  const favicon =
+  const archivo = (f: BrandingFavicon | null | undefined): BrandingFavicon | null =>
     f && typeof f.mime === "string" && Number.isFinite(f.version)
       ? { mime: f.mime, version: Math.max(1, Math.floor(f.version)) }
       : null;
+  const favicon = archivo(input?.favicon);
+  const portada = archivo(input?.portada);
   const rubro = esRubro(input?.rubro) ? input.rubro : DEFAULT_BRANDING.rubro;
   const ciudad = typeof input?.ciudad === "string" && input.ciudad.trim() ? input.ciudad.trim().slice(0, 40) : null;
-  return { name, accent, currency, favicon, rubro, ciudad };
+  const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  const direccion = texto(input?.direccion, 80);
+  const mapsUrl = typeof input?.mapsUrl === "string" && esEnlaceMapa(input.mapsUrl.trim()) ? input.mapsUrl.trim() : null;
+  const anio = input?.apertura;
+  const apertura =
+    typeof anio === "number" && Number.isInteger(anio) && anio >= APERTURA_MINIMA && anio <= new Date().getUTCFullYear()
+      ? anio
+      : null;
+  return { name, accent, currency, favicon, rubro, ciudad, portada, direccion, mapsUrl, apertura };
 }

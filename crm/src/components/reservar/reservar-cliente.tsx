@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
+import { Titulo } from "@/components/ui/titulo";
 import { fechaLarga, guaranies, hora as horaDe, sumarDias } from "@/lib/agenda-vista";
 import { MINUTOS_LIMITE_GESTION, normalizarCelular, type ClienteWeb, type HorarioWeb, type NegocioWeb, type TurnoWeb } from "@/lib/reservas-web";
 
@@ -210,20 +211,30 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   // ---------- piezas ----------
 
-  const opcion = (sel: boolean) => cn("w-full rounded-xl border bg-background text-left transition-colors", sel ? "border-2 border-brand" : "border-border hover:border-border-strong", FOCO);
-  const tituloDe = (children: React.ReactNode) => <h2 ref={titulo} tabIndex={-1} className="font-display text-[22px] font-bold tracking-[-0.015em] outline-none lg:text-[20px] lg:font-semibold">{children}</h2>;
+  const opcion = (sel: boolean) => cn("opcion-reserva tarjeta-clic w-full rounded-xl border bg-background text-left transition-colors", sel ? "opcion-elegida border-2 border-brand" : "border-border hover:border-border-strong", FOCO);
+  // El título de cada paso, con su palabra de acento («¿QUÉ TE *vas a hacer?*»).
+  // En computadora, dentro de la tarjeta del paso, lleva el número delante.
+  const tituloDe = (children: React.ReactNode, acento?: string) => (
+    <div className="flex items-center gap-3">
+      {enPasos && !enCambio && <span aria-hidden className="numero-paso hidden h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[13px] font-semibold text-brand-fg lg:flex">{numeroPaso}</span>}
+      <h2 ref={titulo} tabIndex={-1} className="titulo-paso font-display text-[22px] font-bold tracking-[-0.015em] outline-none lg:text-[20px] lg:font-semibold">
+        {children}
+        {acento && <> <em className="acento-titulo">{acento}</em></>}
+      </h2>
+    </div>
+  );
   const fila = (k: string, v: string) => <div key={k} className="flex gap-4 py-2.5"><dt className="w-16 shrink-0 text-[14px] text-text-3">{k}</dt><dd className="min-w-0 flex-1 font-medium">{v}</dd></div>;
   const aviso = () => error ? <p role="alert" className="rounded-lg bg-danger-tint px-4 py-3 text-[14px] text-danger-text">{error}</p> : null;
 
   const pasoServicio = (
     <div className="space-y-3">
-      {tituloDe("¿Qué te vas a hacer?")}
+      {tituloDe("¿Qué te", "vas a hacer?")}
       <ul className="space-y-2" aria-label="Servicios">
         {negocio.servicios.map(s => (
           <li key={s.id}>
             <button type="button" aria-pressed={servicioId === s.id} onClick={() => { setServicioId(s.id); setElegido(null); pendiente.current = null; if (profId && profId !== CUALQUIERA && !s.profesionales.includes(profId)) setProfId(null); }} className={cn(opcion(servicioId === s.id), "flex min-h-[64px] items-center gap-4 px-4 py-3")}>
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{s.nombre}</span><span className="block text-[14px] text-text-2">{s.minutos} min</span></span>
-              <span className="shrink-0 font-semibold tabular-nums">{guaranies(s.precio)}</span>
+              <span className="min-w-0 flex-1"><span className="nombre-opcion block font-semibold">{s.nombre}</span><span className="block text-[14px] text-text-2">{s.minutos} min</span></span>
+              <span className="shrink-0 font-bold tabular-nums">{guaranies(s.precio)}</span>
             </button>
           </li>
         ))}
@@ -234,13 +245,13 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   const pasoProfesional = (
     <div className="space-y-3">
-      {tituloDe("¿Con quién?")}
+      {tituloDe("¿Con", "quién?")}
       <ul className="space-y-2" aria-label="Profesionales">
         {[{ id: CUALQUIERA, nombre: "El primero libre" }, ...profesionalesDelServicio].map(p => (
           <li key={p.id}>
             <button type="button" aria-pressed={profId === p.id} onClick={() => { setProfId(p.id); setElegido(null); pendiente.current = null; }} className={cn(opcion(profId === p.id), "flex min-h-[64px] items-center gap-4 px-4 py-3")}>
-              <span aria-hidden className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold", p.id === CUALQUIERA ? "bg-brand-tint text-brand-text" : "bg-secondary text-text-2")}>{p.id === CUALQUIERA ? "·" : p.nombre.charAt(0).toUpperCase()}</span>
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{p.nombre}</span>{p.id === CUALQUIERA && <span className="block text-[14px] text-text-2">Más horarios para elegir</span>}</span>
+              <span aria-hidden className={cn("avatar-opcion flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-semibold", p.id === CUALQUIERA ? "bg-brand-tint text-brand-text" : "bg-secondary text-text-2")}>{p.id === CUALQUIERA ? "·" : p.nombre.charAt(0).toUpperCase()}</span>
+              <span className="min-w-0 flex-1"><span className="nombre-opcion block font-semibold">{p.nombre}</span>{p.id === CUALQUIERA && <span className="block text-[14px] text-text-2">Más horarios para elegir</span>}</span>
             </button>
           </li>
         ))}
@@ -251,13 +262,13 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const botonHora = (h: HorarioWeb) => {
     const sel = elegido?.startUtc === h.startUtc;
     return (
-      <button key={h.startUtc} type="button" aria-pressed={sel} onClick={() => { setElegido(h); setError(null); }} className={cn("h-12 rounded-xl border text-[15px] font-semibold tabular-nums transition-colors", sel ? "border-brand bg-brand text-brand-fg" : "border-border bg-background hover:border-border-strong", FOCO)}>{h.hora}</button>
+      <button key={h.startUtc} type="button" aria-pressed={sel} onClick={() => { setElegido(h); setError(null); }} className={cn("boton-hora h-12 rounded-xl border text-[15px] font-semibold tabular-nums transition-colors", sel ? "hora-elegida border-brand bg-brand text-brand-fg" : "border-border bg-background hover:border-border-strong", FOCO)}>{h.hora}</button>
     );
   };
 
   const pasoCuando = (
     <div className="space-y-4">
-      {tituloDe(enCambio ? "Elegí otro día u hora" : "¿Cuándo?")}
+      {enCambio ? tituloDe("Elegí otro", "día u hora") : tituloDe("¿Cuándo?")}
       {enCambio && turno && (
         <p className="text-[14px] text-text-2">
           {turno.servicio}{cambioProf ? ` con ${turno.profesional}` : " con el primero libre"}.{" "}
@@ -277,9 +288,9 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
         {diasVentana.map(d => {
           const hay = (horarios ?? []).some(h => h.dia === d), sel = dia === d, cargando = horarios === null;
           return (
-            <button key={d} type="button" disabled={cargando || !hay} aria-pressed={sel} aria-label={`${fechaLarga(d)}${!cargando && !hay ? ", sin horarios" : ""}`} onClick={() => { setDia(d); setElegido(null); }} className={cn("flex h-[72px] flex-col items-center justify-center rounded-xl border transition-colors", sel ? "border-brand bg-brand text-brand-fg" : hay ? "border-border bg-background hover:border-border-strong" : "border-border bg-subtle text-text-3", FOCO)}>
+            <button key={d} type="button" disabled={cargando || !hay} aria-pressed={sel} aria-label={`${fechaLarga(d)}${!cargando && !hay ? ", sin horarios" : ""}`} onClick={() => { setDia(d); setElegido(null); }} className={cn("boton-dia flex h-[72px] flex-col items-center justify-center rounded-xl border transition-colors", sel ? "dia-elegido border-brand bg-brand text-brand-fg" : hay ? "border-border bg-background hover:border-border-strong" : "dia-sin-lugar border-dashed border-border-strong bg-subtle text-text-3", FOCO)}>
               <span className="text-[12px] capitalize">{diaSemana(d)}</span>
-              <span className="text-[18px] font-semibold tabular-nums">{Number(d.slice(8))}</span>
+              <span className="numero-dia text-[18px] font-semibold tabular-nums">{Number(d.slice(8))}</span>
               <span className="text-[11px]">{d === negocio.hoy ? "Hoy" : !cargando && !hay ? "Sin lugar" : ""}</span>
             </button>
           );
@@ -290,9 +301,9 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       ) : horarios.length === 0 ? (
         <p className="rounded-xl border border-border bg-background px-4 py-5 text-center text-text-2">No quedan horarios libres en estos días. Probá con los días siguientes{!enCambio && profId !== CUALQUIERA ? " o con «El primero libre»" : ""}.</p>
       ) : (
-        <div className="space-y-4">
-          {manana.length > 0 && <section><h3 className="rotulo mb-2">Mañana</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{manana.map(botonHora)}</div></section>}
-          {tarde.length > 0 && <section><h3 className="rotulo mb-2">Tarde</h3><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{tarde.map(botonHora)}</div></section>}
+        <div className={cn("grid gap-4", manana.length > 0 && tarde.length > 0 && "lg:grid-cols-2")}>
+          {manana.length > 0 && <section><h3 className="rotulo etiqueta mb-2">Mañana</h3><div className={cn("grid grid-cols-3 gap-2", !(tarde.length > 0) && "sm:grid-cols-4")}>{manana.map(botonHora)}</div></section>}
+          {tarde.length > 0 && <section><h3 className="rotulo etiqueta mb-2">Tarde</h3><div className={cn("grid grid-cols-3 gap-2", !(manana.length > 0) && "sm:grid-cols-4")}>{tarde.map(botonHora)}</div></section>}
         </div>
       )}
       <p className="text-[13px] text-text-3">Solo mostramos los horarios libres. Se puede reservar hasta {plazoDias} días adelante.</p>
@@ -301,7 +312,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   const pasoDatos = (
     <div className="space-y-4">
-      {tituloDe("Tus datos")}
+      {tituloDe("Tus", "datos")}
       <div className="rounded-xl bg-secondary px-4 py-3 text-[14px]">
         <p className="font-semibold">{servicio?.nombre} · {servicio ? guaranies(servicio.precio) : ""}</p>
         {elegido && <p>{fechaTexto(elegido.startUtc)}</p>}
@@ -337,7 +348,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
     <div className="space-y-5">
       <div className="space-y-2">
         <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-success-tint text-[22px] text-success-text">✓</span>
-        {tituloDe(cambiado ? "Turno cambiado" : `¡Listo${nombre ? `, ${primerNombre(nombre)}` : ""}!`)}
+        {cambiado ? tituloDe("Turno", "cambiado") : nombre ? tituloDe("¡Listo,", `${primerNombre(nombre)}!`) : tituloDe("¡Listo!")}
         <p className="text-text-2">{cambiado ? "Tu turno quedó en el horario nuevo." : "Tu turno quedó reservado."}{avisado ? " Te mandamos el detalle por WhatsApp." : conWa ? " Antes del turno te pedimos por WhatsApp que lo confirmes." : ""}</p>
       </div>
       {tarjetaTurno}
@@ -354,7 +365,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const pasado = turno && turno.estado !== "agendada" && turno.estado !== "cancelada";
   const vistaTurno = turno && (
     <div className="space-y-5">
-      {tituloDe("Tu turno")}
+      {tituloDe("Tu", "turno")}
       {pasado && <p className="rounded-lg bg-secondary px-4 py-3 text-[14px] text-text-2">Este turno ya pasó.</p>}
       {tarjetaTurno}
       {!pasado && (turno.puedeGestionar ? (
@@ -384,7 +395,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   const vistaYaTenes = turno && (
     <div className="space-y-5">
-      {tituloDe(`Ya tenés un turno${nombre ? `, ${primerNombre(nombre)}` : ""}`)}
+      {tituloDe(nombre ? "Ya tenés un turno," : "Ya tenés un", nombre ? primerNombre(nombre) : "turno")}
       <p className="text-text-2">Este es tu próximo turno. Podés verlo o cambiarlo, o reservar otro.</p>
       {tarjetaTurno}
       <div className="flex flex-col gap-2 sm:flex-row">
@@ -397,7 +408,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   const vistaCancelado = turno && (
     <div className="space-y-4">
-      {tituloDe("Turno cancelado")}
+      {tituloDe("Turno", "cancelado")}
       <p className="text-text-2">Liberamos el horario del {fechaTexto(turno.inicioUtc)}.</p>
       {volverWa}
       <button type="button" onClick={otraReserva} className={cn("h-12 w-full rounded-xl border border-border-strong bg-background px-6 font-semibold sm:w-auto", FOCO)}>Reservar otro turno</button>
@@ -412,64 +423,102 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
     { n: 2, rotulo: "Profesional", valor: profElegidoNombre },
     { n: 3, rotulo: "Cuándo", valor: elegido ? fechaTexto(elegido.startUtc) : "" },
   ].filter(p => p.n < paso) : [];
+  // Computadora: los que faltan, apagados debajo del paso actual.
+  const pendientes = typeof paso === "number" ? [{ n: 2, rotulo: "¿Con quién?" }, { n: 3, rotulo: "¿Cuándo?" }, { n: 4, rotulo: "Tus datos" }].filter(p => p.n > paso) : [];
 
   const boton = (clase?: string) => (
-    <button type="button" onClick={() => void seguir()} disabled={!listo || enviando} className={cn("h-12 w-full rounded-xl px-4 text-[16px] font-semibold transition-colors", listo ? "bg-brand text-brand-fg hover:bg-brand-hover" : "bg-secondary text-text-3", FOCO, clase)}>{enviando ? "Un momento…" : textoBoton}</button>
+    <button type="button" onClick={() => void seguir()} disabled={!listo || enviando} className={cn("boton-reserva h-12 w-full rounded-xl px-4 text-[16px] font-semibold transition-colors", listo ? "boton-primario bg-brand text-brand-fg hover:bg-brand-hover" : "bg-secondary text-text-3", FOCO, clase)}>{enviando ? "Un momento…" : textoBoton}{!enviando && textoBoton === "Continuar" && <span aria-hidden> →</span>}</button>
   );
 
+  const infoLocal = [negocio.direccion, negocio.ciudad, negocio.horario].filter(Boolean).join(" · ");
+  const ultimaPalabra = negocio.nombre.trim().split(/\s+/).pop() ?? negocio.nombre;
+  const fila2 = (k: string, v: string) => <div key={k}><dt className="etiqueta-resumen">{k}</dt><dd className="mt-0.5 font-semibold">{v}</dd></div>;
+
   return (
-    <div className="min-h-dvh bg-subtle text-foreground">
-      <header className="border-b border-border bg-background">
-        <div className="mx-auto flex max-w-[1080px] items-center gap-3 px-4 py-4 lg:px-6">
-          <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint font-display text-[18px] font-bold text-brand-text">{negocio.nombre.charAt(0).toUpperCase()}</span>
-          <div className="min-w-0">
-            <h1 className="truncate font-display text-[18px] font-bold lg:text-[20px]">{negocio.nombre}</h1>
-            <p className="text-[13px] text-text-2">Reservá tu turno</p>
+    <div className="reservar min-h-dvh bg-subtle text-foreground">
+      <header className="reservar-cabecera relative z-10 border-b border-border bg-background">
+        <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 py-3.5 lg:px-[60px] lg:py-5">
+          <span aria-hidden className="inicial-negocio flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint font-display text-[18px] font-bold text-brand-text">{negocio.nombre.charAt(0).toUpperCase()}</span>
+          <div className="flex min-w-0 items-center gap-3">
+            <p className="nombre-negocio-reserva truncate font-display text-[18px] font-bold lg:text-[20px]">{negocio.nombre}</p>
+            {negocio.subtitulo && <span className="subtitulo-club shrink-0 border-l border-border-strong pl-2 text-[9px] font-medium uppercase leading-[1.15] tracking-[0.06em] text-text-2">{negocio.subtitulo.split(" ").map((w, k) => <span key={k} className="block">{w}</span>)}</span>}
+            {infoLocal && <p className="ml-6 hidden truncate text-[13px] text-text-2 lg:block">{infoLocal}</p>}
           </div>
-          {negocio.whatsapp && (
-            <a href={negocio.whatsapp} aria-label="Volver a WhatsApp" className={cn("ml-auto flex h-11 shrink-0 items-center rounded-full border border-border-strong px-4 text-[14px] font-semibold hover:bg-secondary", FOCO)}>
-              <span className="sm:hidden">WhatsApp</span>
-              <span className="hidden sm:inline">Volver a WhatsApp</span>
-            </a>
-          )}
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            {negocio.mapsUrl && <a href={negocio.mapsUrl} target="_blank" rel="noopener noreferrer" className={cn("enlace flex h-11 items-center px-2 text-[14px] font-medium underline underline-offset-4", FOCO)}>Cómo llegar</a>}
+            {negocio.whatsapp && (
+              <a href={negocio.whatsapp} aria-label="Volver a WhatsApp" className={cn("boton-secundario flex h-11 shrink-0 items-center rounded-full border border-border-strong px-4 text-[14px] font-semibold hover:bg-secondary", FOCO)}>
+                <span className="sm:hidden">WhatsApp</span>
+                <span className="hidden sm:inline">Volver a WhatsApp</span>
+              </a>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className={cn("mx-auto max-w-[1080px] px-4 pt-5 lg:flex lg:items-start lg:gap-6 lg:px-6 lg:pb-12 lg:pt-8", enPasos ? "pb-40" : "pb-12")}>
-        <div className="min-w-0 flex-1 space-y-4 lg:max-w-[640px]">
+      {/* Celular, primer paso: la portada corta con el nombre grande detrás de la foto. */}
+      {paso === 1 && (
+        <div aria-hidden className="portada-escena portada-reservas relative h-[150px] overflow-hidden lg:hidden">
+          <p className="portada-nombre portada-nombre-reservas absolute inset-x-0 top-3 text-center">{ultimaPalabra}</p>
+          {negocio.portada && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={negocio.portada} alt="" className="portada-foto portada-foto-ingreso portada-foto-reservas absolute bottom-0 left-1/2 h-[85%] w-[52%] -translate-x-1/2 object-cover" />
+          )}
+        </div>
+      )}
+
+      <main className={cn("reservar-fondo mx-auto max-w-[1240px] px-4 pt-5 lg:flex lg:items-start lg:gap-7 lg:px-[60px] lg:pb-12 lg:pt-8", enPasos ? "pb-44" : "pb-12")}>
+        <div className="min-w-0 flex-1 space-y-3 lg:max-w-[850px]">
+          {enPasos && (
+            <Titulo acento={enCambio ? "tu turno" : "tu turno"} className="mb-5 hidden lg:block">
+              {enCambio ? "Cambiá" : "Reservá"}
+            </Titulo>
+          )}
           {enPasos && (
             <div className="space-y-2 lg:hidden">
+              {!enCambio && <div className="progreso-reserva flex gap-1.5" aria-hidden>{[1, 2, 3, 4].map(n => <span key={n} className={cn("h-1 flex-1 rounded-full", n <= numeroPaso ? "progreso-lleno bg-brand" : "bg-border")} />)}</div>}
               <div className="flex items-center gap-2">
                 {(numeroPaso > 1 || enCambio) && <button type="button" onClick={atras} className={cn("-ml-2 flex h-11 items-center rounded-full px-2 text-[15px] font-medium text-text-2", FOCO)}>‹ Atrás</button>}
-                <p className="text-[13px] text-text-2" aria-live="polite">{enCambio ? "Cambiando tu turno" : `Paso ${numeroPaso} de 4`}</p>
+                <p className="etiqueta etiqueta-acento text-[13px] text-text-2" aria-live="polite">{enCambio ? "Cambiando tu turno" : `Paso ${numeroPaso} de 4`}</p>
               </div>
-              {!enCambio && <div className="flex gap-1.5" aria-hidden>{[1, 2, 3, 4].map(n => <span key={n} className={cn("h-1 flex-1 rounded-full", n <= numeroPaso ? "bg-brand" : "bg-border")} />)}</div>}
             </div>
           )}
 
           {plegados.map(p => (
-            <div key={p.n} className="hidden items-center gap-4 rounded-2xl border border-border bg-background px-5 py-4 lg:flex">
-              <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[13px] text-brand-fg">✓</span>
-              <div className="min-w-0 flex-1"><p className="text-[13px] text-text-2">{p.rotulo}</p><p className="truncate font-semibold">{p.valor}</p></div>
-              <button type="button" onClick={() => irA(p.n as Paso)} className={cn("h-11 rounded-full px-3 text-[14px] font-medium text-text-2 underline underline-offset-2 hover:text-foreground", FOCO)}>Cambiar</button>
+            <div key={p.n} className="paso-plegado hidden items-center gap-4 rounded-2xl border border-border bg-background px-5 py-3 lg:flex">
+              <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand text-[13px] text-brand-fg"><svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3.5 8.5l3 3 6-7" /></svg></span>
+              <div className="min-w-0 flex-1"><p className="text-[12px] text-text-2">{p.rotulo}</p><p className="truncate font-semibold">{p.valor}</p></div>
+              <button type="button" onClick={() => irA(p.n as Paso)} className={cn("enlace-cambiar h-11 rounded-full px-3 text-[14px] font-semibold text-brand-text hover:underline", FOCO)}>Cambiar</button>
             </div>
           ))}
 
-          <div className={cn(enPasos && "lg:rounded-2xl lg:border-2 lg:border-brand lg:bg-background lg:p-6")}>
+          <div className={cn(enPasos && "paso-actual lg:rounded-2xl lg:border-2 lg:border-brand lg:bg-background lg:p-6")}>
             {enPasos && <div className="space-y-4">{contenido}{aviso()}</div>}
             {!enPasos && <div className="mx-auto max-w-[560px] rounded-2xl border border-border bg-background p-5 lg:p-6">{contenido}</div>}
           </div>
+
+          {pendientes.map(p => (
+            <div key={p.n} className="paso-pendiente hidden items-center gap-4 rounded-2xl border border-border bg-background px-5 py-4 text-text-2 lg:flex">
+              <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border-strong text-[13px]">{p.n}</span>
+              <p>{p.rotulo}</p>
+            </div>
+          ))}
         </div>
 
         {enPasos && (
-          <aside className="sticky top-6 hidden w-[340px] shrink-0 space-y-4 rounded-2xl border border-border bg-background p-5 lg:block" aria-label="Resumen">
-            <h2 className="font-display text-[18px] font-semibold">{enCambio ? "Tu cambio" : "Tu turno"}</h2>
-            <dl className="divide-y divide-border text-[15px]">
-              {fila("Qué", enCambio ? turno?.servicio ?? "" : servicio ? `${servicio.nombre} · ${servicio.minutos} min` : "—")}
-              {fila("Con", enCambio ? (cambioProf ? turno?.profesional ?? "" : "El primero libre") : profElegidoNombre || "—")}
-              {fila("Cuándo", elegido ? fechaTexto(elegido.startUtc) : "—")}
-              {!enCambio && servicio && fila("Total", guaranies(servicio.precio))}
+          <aside className="resumen-reserva sticky top-6 hidden w-[352px] shrink-0 space-y-4 rounded-2xl border border-border bg-background p-5 lg:block" aria-label="Resumen">
+            <Titulo nivel={2} acento={enCambio ? "cambio" : "turno"}>Tu</Titulo>
+            <dl className="space-y-3 text-[15px]">
+              {fila2("Qué", enCambio ? turno?.servicio ?? "" : servicio ? `${servicio.nombre} · ${servicio.minutos} min` : "—")}
+              {fila2("Con", enCambio ? (cambioProf ? turno?.profesional ?? "" : "El primero libre") : profElegidoNombre || "—")}
+              {fila2("Cuándo", elegido ? fechaTexto(elegido.startUtc) : "—")}
             </dl>
+            {!enCambio && servicio && (
+              <div className="flex items-baseline justify-between gap-3 border-t border-border pt-4">
+                <span className="text-text-2">Total</span>
+                <span className="total-reserva font-display text-[22px] font-bold tabular-nums">{guaranies(servicio.precio)}</span>
+              </div>
+            )}
             <p className="text-[13px] text-text-3">Se paga en el local.</p>
             {boton()}
           </aside>
@@ -477,8 +526,13 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       </main>
 
       {enPasos && (
-        <div className="fixed inset-x-0 bottom-0 border-t border-border bg-background px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
-          {resumen && numeroPaso < 4 && <p className="mb-2 truncate text-[13px] text-text-2">{resumen}</p>}
+        <div className="barra-reserva fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 lg:hidden">
+          {(resumen || servicio) && numeroPaso < 4 && (
+            <div className="mb-2.5 flex items-baseline justify-between gap-3 text-[13px]">
+              <p className="min-w-0 truncate text-text-2">{servicio ? `${servicio.nombre} · ${servicio.minutos} min` : resumen}</p>
+              {servicio && !enCambio && <p className="shrink-0 font-bold tabular-nums">{guaranies(servicio.precio)}</p>}
+            </div>
+          )}
           {boton()}
         </div>
       )}

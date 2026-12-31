@@ -902,3 +902,180 @@
 :root[data-tema="brasa"] .estado-en_curso .text-brand-text {
   color: var(--text);
 }
+
+/* ---------------------------------------------------------------------------
+   Brasa — Portada: el nombre gigante detrás de la foto (ingreso, reservas y
+   la vista previa de Configuración › Marca). Sin foto queda el degradado.
+   En otros temas, la misma escena con la superficie del tema.
+   ------------------------------------------------------------------------- */
+.portada-escena {
+  background: var(--portada, var(--bg-panel));
+  isolation: isolate;
+}
+.portada-nombre {
+  font-family: var(--font-display, inherit);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.86;
+  color: var(--text);
+  font-size: clamp(44px, 9vw, 72px);
+  overflow-wrap: anywhere;
+  z-index: 0;
+}
+/* La foto va por delante del nombre y se funde hacia arriba: las letras se
+   leen enteras arriba y pasan por detrás de la persona o el local. */
+.portada-foto {
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 42%);
+}
+.escena-ingreso > :not(.portada-nombre):not(.portada-foto) {
+  z-index: 2;
+}
+.portada-nombre-ingreso {
+  font-size: clamp(72px, 16vw, 150px);
+}
+@media (min-width: 1024px) {
+  .portada-nombre-ingreso {
+    font-size: clamp(120px, 14.5vw, 212px);
+  }
+}
+.portada-foto-ingreso {
+  border-radius: 999px 999px 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, #000 45%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, #000 45%);
+}
+/* Línea roja diagonal con brillo: decorativa, cruza la escena. */
+.linea-brasa {
+  display: none;
+}
+:root[data-tema="brasa"] .linea-brasa {
+  display: block;
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 52%;
+  height: 2px;
+  background: var(--brillo);
+  box-shadow: 0 0 12px 1px var(--brillo-suave), 0 0 32px 4px var(--brillo-tenue);
+  transform: rotate(-6deg);
+  transform-origin: center;
+  pointer-events: none;
+}
+:root[data-tema="brasa"] .etiqueta-acento {
+  color: var(--accent-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   Brasa — Página pública de reservas.
+   ------------------------------------------------------------------------- */
+.subtitulo-club {
+  display: none;
+}
+:root[data-tema="brasa"] .subtitulo-club {
+  display: block;
+}
+:root[data-tema="brasa"] .inicial-negocio {
+  display: none;
+}
+:root[data-tema="brasa"] .nombre-negocio-reserva {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+@media (min-width: 1024px) {
+  :root[data-tema="brasa"] .nombre-negocio-reserva {
+    font-size: 26px;
+  }
+}
+:root[data-tema="brasa"] .reservar {
+  background:
+    radial-gradient(48% 46% at 100% 8%, var(--brillo-tenue), transparent 70%) no-repeat,
+    var(--bg-subtle);
+}
+.portada-nombre-reservas {
+  font-size: 132px;
+  line-height: 0.82;
+  white-space: nowrap;
+}
+:root[data-tema="brasa"] .titulo-paso {
+  font-size: 32px;
+  line-height: 1.02;
+}
+@media (min-width: 1024px) {
+  :root[data-tema="brasa"] .titulo-paso {
+    font-size: 26px;
+  }
+}
+:root[data-tema="brasa"] .progreso-lleno {
+  box-shadow: 0 0 10px 0 var(--brillo-suave);
+}
+:root[data-tema="brasa"] .opcion-elegida {
+  background: var(--accent-tint);
+}
+:root[data-tema="brasa"] .nombre-opcion {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+:root[data-tema="brasa"] .avatar-opcion {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+:root[data-tema="brasa"] :is(.boton-reserva, .reservar .rounded-xl.h-12:not(.boton-hora)) {
+  border-radius: 999px;
+}
+:root[data-tema="brasa"] :is(.dia-elegido, .hora-elegida) {
+  box-shadow: var(--sombra-primario);
+}
+:root[data-tema="brasa"] .numero-dia {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.1;
+}
+:root[data-tema="brasa"] .dia-sin-lugar .numero-dia {
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] .paso-actual {
+  box-shadow: 0 18px 48px -24px var(--brillo-suave);
+}
+.etiqueta-resumen {
+  font-size: 13px;
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] .etiqueta-resumen {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+:root[data-tema="brasa"] .total-reserva {
+  font-size: 30px;
+  line-height: 1;
+}
+:root[data-tema="brasa"] .barra-reserva {
+  background: color-mix(in srgb, var(--bg-subtle) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+/* Lo elegido manda sobre el hover: borde del acento y su fondo. */
+.opcion-elegida.tarjeta-clic,
+.opcion-elegida.tarjeta-clic:hover {
+  border-color: var(--accent);
+}
+:root[data-tema="brasa"] .opcion-elegida.tarjeta-clic,
+:root[data-tema="brasa"] .opcion-elegida.tarjeta-clic:hover {
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
+}
+/* En la portada corta del celular, la foto apenas asoma detrás del nombre. */
+.portada-foto-reservas {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
+}
