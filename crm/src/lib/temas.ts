@@ -241,6 +241,8 @@ export const TEMAS: Record<TemaId, Tema> = {
       "--riel-activo-texto": "var(--accent-fg)",
       "--enviar": "var(--accent)",
       "--enviar-texto": "var(--accent-fg)",
+      "--seleccion-neutra": "#f5efe8",
+      "--seleccion-neutra-texto": "#0d0c0b",
       "--marco-1": "#0d0c0b",
       "--marco-2": "#0d0c0b",
       "--barra-lateral": "#080707",

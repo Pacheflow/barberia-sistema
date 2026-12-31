@@ -68,7 +68,7 @@ export const ESTILO_ESTADO: Record<Estado, { chip: string; barra: string; tarjet
   confirmada: { chip: "bg-success-tint text-success-text", barra: "bg-brand", tarjeta: "border-border bg-background", texto: "text-foreground" },
   esperando: { chip: "bg-brand-tint text-brand-text", barra: "bg-brand-soft", tarjeta: "border-dashed border-border-strong bg-background", texto: "text-foreground" },
   sin_confirmar: { chip: "bg-warning-tint text-warning-text", barra: "bg-warning", tarjeta: "border-dashed border-warning-soft bg-background", texto: "text-foreground" },
-  en_curso: { chip: "bg-background text-brand-text", barra: "bg-brand", tarjeta: "border-transparent bg-brand-tint", texto: "text-foreground" },
+  en_curso: { chip: "chip-en-curso bg-background text-brand-text", barra: "bg-brand", tarjeta: "tarjeta-en-curso border-transparent bg-brand-tint", texto: "text-foreground" },
   realizada: { chip: "bg-secondary text-text-2", barra: "bg-border-strong", tarjeta: "border-border bg-subtle", texto: "text-foreground" },
   cancelada: { chip: "bg-danger-tint text-danger-text", barra: "bg-danger-soft", tarjeta: "border-border bg-background", texto: "text-text-3 line-through" },
   ausencia: { chip: "bg-secondary text-text-2", barra: "bg-border-strong", tarjeta: "border-border bg-subtle", texto: "text-text-2" },

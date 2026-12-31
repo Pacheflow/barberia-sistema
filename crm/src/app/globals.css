@@ -136,6 +136,8 @@
     --curva-entrada: cubic-bezier(0.4, 0, 1, 1); /* lo que se va */
     /* La palabra de acento de los títulos (Instrument Serif itálica). */
     --font-acento: var(--font-serif), Georgia, serif;
+    --seleccion-neutra: var(--riel-activo);
+    --seleccion-neutra-texto: var(--riel-activo-texto);
 
     /* 061 — Diseño de tarjetas (Menta). El marco es el fondo que se ve entre
        las tarjetas; la tarjeta, cada zona (riel, lista, hilo, panel). */
@@ -635,4 +637,143 @@
 }
 :root[data-tema="brasa"] ::-webkit-scrollbar-thumb {
   background: var(--border-strong);
+}
+
+/* Selector segmentado: la pastilla de lo elegido se desliza (todas las
+   apariencias). Antes de medirla, el botón elegido pinta su propio fondo. */
+.segmentado-pastilla {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+}
+.segmentado:not([data-pastilla]) .segmentado-activo {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+}
+.segmentado:not([data-pastilla]) .segmentado-activo-acento {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.segmentado-pastilla-acento {
+  background: var(--accent);
+  box-shadow: none;
+}
+.segmentado-activo-acento {
+  color: var(--accent-fg);
+}
+
+/* Enlaces de texto: el subrayado crece de izquierda a derecha. */
+.enlace {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--dur-media) var(--curva);
+}
+.enlace:hover,
+.enlace:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Tarjetas clicables (turnos, clientes, chats, servicios, horarios). */
+.tarjeta-clic {
+  transition:
+    transform var(--dur-media) var(--curva),
+    border-color var(--dur-rapida) var(--curva),
+    background-color var(--dur-rapida) var(--curva),
+    box-shadow var(--dur-media) var(--curva);
+}
+.tarjeta-clic:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.tarjeta-clic:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* ---- Brasa: piezas comunes ---------------------------------------------- */
+:root[data-tema="brasa"] :is(.nombre-negocio, .marca-iniciales) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .nombre-negocio {
+  font-size: 17px;
+  line-height: 1.05;
+}
+:root[data-tema="brasa"] .marca-iniciales {
+  border-radius: 12px;
+  font-size: 16px;
+}
+/* Botón primario: brillo del acento que crece al pasar y se apaga al apretar. */
+:root[data-tema="brasa"] .boton-primario {
+  box-shadow: var(--sombra-primario);
+}
+:root[data-tema="brasa"] .boton-primario:hover {
+  background: var(--accent);
+  box-shadow: var(--sombra-primario-hover);
+}
+:root[data-tema="brasa"] .boton-primario:active {
+  box-shadow: var(--sombra-primario);
+}
+/* Secundario / pastilla: el borde pasa a texto 2 y el fondo a superficie 2. */
+:root[data-tema="brasa"] .boton-secundario:hover {
+  border-color: var(--text-2);
+  background: var(--bg-panel);
+}
+/* Selectores segmentados en pastilla; lo elegido, crema o acento. */
+:root[data-tema="brasa"] .segmentado {
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+:root[data-tema="brasa"] :is(.segmentado-opcion, .segmentado-pastilla) {
+  border-radius: 999px;
+}
+:root[data-tema="brasa"] .segmentado-pastilla,
+:root[data-tema="brasa"] .segmentado:not([data-pastilla]) .segmentado-activo {
+  background: var(--seleccion-neutra);
+  box-shadow: none;
+}
+:root[data-tema="brasa"] .segmentado-activo {
+  color: var(--seleccion-neutra-texto);
+}
+:root[data-tema="brasa"] .segmentado-pastilla-acento {
+  background: var(--accent);
+  box-shadow: 0 6px 18px -8px var(--brillo-suave);
+}
+:root[data-tema="brasa"] .segmentado-activo-acento {
+  color: var(--accent-fg);
+}
+/* Tarjetas clicables: un paso más clara y el borde fuerte. */
+:root[data-tema="brasa"] .tarjeta-clic:hover {
+  background-color: var(--row-hover);
+  border-color: var(--border-strong);
+}
+/* Campos: al enfocar, el borde pasa al acento con un anillo suave. */
+:root[data-tema="brasa"] :is(input, textarea, select):focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--brillo-tenue);
+}
+/* Brasa: áreas táctiles — 42 px con mouse, 44 px con el dedo. */
+:root[data-tema="brasa"] :is(.boton:not(.h-8):not(.h-7), .campo) {
+  min-height: 42px;
+}
+:root[data-tema="brasa"] .campo {
+  padding-inline: 16px;
+  background: var(--bg);
+}
+@media (pointer: coarse) {
+  :root[data-tema="brasa"] :is(.boton, .campo) {
+    min-height: 44px;
+  }
+}
+/* Brasa: «En curso» en blanco sobre el acento; su tarjeta, con borde. */
+:root[data-tema="brasa"] .chip-en-curso {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+:root[data-tema="brasa"] .tarjeta-en-curso {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 24px -12px var(--brillo-suave);
 }

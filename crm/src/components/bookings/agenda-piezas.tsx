@@ -18,6 +18,7 @@ import {
   type Estado,
   type TurnoVista,
 } from "@/lib/agenda-vista";
+import { Pastilla, usePastillaDeslizante } from "@/components/ui/pastilla-deslizante";
 import { cn, initials } from "@/lib/utils";
 
 export const FOCO = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
@@ -199,26 +200,45 @@ export function Segmentado<T extends string>({
   onChange,
   etiqueta,
   disabled,
+  tono = "neutro",
 }: {
   opciones: { valor: T; texto: string }[];
   valor: T;
   onChange: (v: T) => void;
   etiqueta: string;
   disabled?: boolean;
+  /** Brasa: lo elegido en crema (`neutro`) o en el acento (`acento`). */
+  tono?: "neutro" | "acento";
 }) {
+  // La pastilla de lo elegido se desliza entre opciones (Brasa · movimiento).
+  const pastilla = usePastillaDeslizante<HTMLDivElement>(valor);
   return (
-    <div role="radiogroup" aria-label={etiqueta} className="inline-flex rounded-md bg-secondary p-1">
+    <div
+      ref={pastilla.ref}
+      role="radiogroup"
+      aria-label={etiqueta}
+      data-pastilla={pastilla.caja ? "lista" : undefined}
+      className="segmentado group/seg relative inline-flex rounded-md bg-secondary p-1"
+    >
+      <Pastilla
+        caja={pastilla.caja}
+        animar={pastilla.animar}
+        className={cn("segmentado-pastilla rounded-sm", tono === "acento" ? "segmentado-pastilla-acento" : "")}
+      />
       {opciones.map((o) => (
         <button
           key={o.valor}
           type="button"
           role="radio"
           aria-checked={valor === o.valor}
+          data-activo={valor === o.valor ? "true" : undefined}
           disabled={disabled}
           onClick={() => onChange(o.valor)}
           className={cn(
-            "h-9 rounded-sm px-4 text-[14px] font-medium transition-colors",
-            valor === o.valor ? "bg-background text-foreground shadow-sm ring-1 ring-border" : "text-text-2 hover:text-foreground",
+            "segmentado-opcion relative z-10 h-9 rounded-sm px-4 text-[14px] font-medium transition-colors duration-[var(--dur-media)]",
+            valor === o.valor
+              ? cn("text-foreground", tono === "acento" ? "segmentado-activo-acento" : "segmentado-activo")
+              : "text-text-2 hover:text-foreground",
             FOCO
           )}
         >

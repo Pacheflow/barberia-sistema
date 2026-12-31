@@ -12,6 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useEvents } from "@/components/use-events";
 import { addDaysISO } from "@/lib/time/slots";
 import { diaDe, estadoDe, fechaLarga, guaranies, hora } from "@/lib/agenda-vista";
+import { Titulo } from "@/components/ui/titulo";
 import { ChipEstado, Esqueleto, FOCO, Segmentado } from "./agenda-piezas";
 import { cn } from "@/lib/utils";
 import { mayus, vocabularioDe, type Vocabulario } from "@/lib/vocabulario";
@@ -116,7 +117,7 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
         const restantes = vivos.filter(b => b.actualStartedAt || Date.parse(b.endsAtUtc ?? b.scheduledAt) >= ahora).sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
         const valor = (n: number) => hoyTurnos ? String(n) : "—";
         return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:p-6">
-         <header className="min-w-0"><h1 className="titulo-pagina">{saludo()}{primerNombre ? `, ${primerNombre}` : ""}</h1><p className="mt-1 text-[15px] text-text-2">{fechaLarga(initialDate)}</p></header>
+         <header className="min-w-0"><Titulo acento={primerNombre}>{saludo()}{primerNombre ? "," : ""}</Titulo><p className="mt-1 text-[15px] text-text-2">{fechaLarga(initialDate)}</p></header>
          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Indicador titulo={`${mayus(v.turnos)} de hoy`} valor={valor(delDia.length)} detalle={`Sin contar los cancelados`}/>
           <Indicador titulo="Faltan hoy" valor={valor(faltan.length)} detalle={faltan[0] ? `El próximo a las ${hora(faltan[0].scheduledAt)}` : `No quedan ${v.turnos} por empezar`}/>
@@ -129,7 +130,7 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
     }
 
     return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:p-6">
-     <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><h1 className="titulo-pagina">{saludo()}{primerNombre ? `, ${primerNombre}` : ""}</h1><p className="mt-1 text-[15px] text-text-2">{etiquetaPeriodo(period, date, data)}{data?.period.partial ? " · hasta ahora" : ""}</p></div>
+     <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><Titulo acento={primerNombre}>{saludo()}{primerNombre ? "," : ""}</Titulo><p className="mt-1 text-[15px] text-text-2">{etiquetaPeriodo(period, date, data)}{data?.period.partial ? " · hasta ahora" : ""}</p></div>
       <div className="flex items-center gap-2"><div className="flex items-center rounded-md border bg-background"><button type="button" aria-label="Período anterior" disabled={busy} onClick={() => setDate(mover(period, date, -1))} className={cn("flex h-10 w-10 items-center justify-center text-text-2 hover:text-foreground", FOCO)}><ChevronLeft className="h-[18px] w-[18px]" aria-hidden/></button><button type="button" aria-label="Período siguiente" disabled={busy} onClick={() => setDate(mover(period, date, 1))} className={cn("flex h-10 w-10 items-center justify-center border-l text-text-2 hover:text-foreground", FOCO)}><ChevronRight className="h-[18px] w-[18px]" aria-hidden/></button></div>
        <Segmentado etiqueta="Período" valor={period} onChange={p => { setPeriod(p); setDate(initialDate); }} opciones={[{ valor: "today", texto: "Hoy" }, { valor: "week", texto: "Semana" }, { valor: "month", texto: "Mes" }]}/></div></header>
 

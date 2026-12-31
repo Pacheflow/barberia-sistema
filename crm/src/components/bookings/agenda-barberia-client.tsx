@@ -12,6 +12,7 @@ import {startOfWeek} from "@/lib/time/calendar";
 import {zonedWallClockToUtc,addDaysISO} from "@/lib/time/slots";
 import {diaCerrado,diaDe,estadoDe,fechaCorta,fechaLarga,guaranies,huecos,inicialDia,jornadaDe,minutoLocal,ocupa,origenLargo,rangoHoras,semanaDe} from "@/lib/agenda-vista";
 import {AgendaGrilla} from "./agenda-grilla";
+import {Titulo} from "@/components/ui/titulo";
 import {Avatar,ChipEstado,Esqueleto,FilaHueco,FilaLista,FOCO,PanelLateral,Segmentado,nombreTurno} from "./agenda-piezas";
 import dynamic from "next/dynamic";
 import type {NuevaReserva as TNuevaReserva} from "./nueva-reserva";
@@ -129,7 +130,7 @@ export function AgendaBarberiaClient({initialDate,initialView="dia",initialProfe
  function cerrarEditor(){setEditor(null);setOffer(null);}
  const abrirBloqueo=()=>{setWalkIn(false);setEditor("block");setDetail(null);setError("");setReason("");setBlockStart("");setBlockEnd("");setBlockIds([]);};
  const abrirSinTurno=()=>{setWalkIn(true);setEditor(null);setDetail(null);};
- const proChip=(id:string,nombre:string)=><button key={id||"todos"} type="button" aria-pressed={filter===id} disabled={disabled} onClick={()=>setFilter(id)} className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-4 text-[14px] font-medium",filter===id?"border-foreground bg-riel-activo text-riel-activo-texto":"bg-background text-foreground hover:border-border-strong",!id&&"pl-4",FOCO)}>{id&&<Avatar nombre={nombre} className="h-7 w-7 text-[11px]"/>}{nombre}</button>;
+ const proChip=(id:string,nombre:string)=><button key={id||"todos"} type="button" aria-pressed={filter===id} disabled={disabled} onClick={()=>setFilter(id)} className={cn("flex h-10 shrink-0 items-center gap-2 rounded-full border pl-1.5 pr-4 text-[14px] font-medium",filter===id?"border-transparent bg-riel-neutro text-riel-neutro-texto":"bg-background text-foreground hover:border-text-2 hover:bg-secondary",!id&&"pl-4",FOCO)}>{id&&<Avatar nombre={nombre} className="h-7 w-7 text-[11px]"/>}{nombre}</button>;
  const chips=propio&&!pm.verOtros?null:<>{proChip("","Todos")}{(catalog?.professionals??[]).filter(p=>p.active||p.id===filter).map(p=>proChip(p.id,p.name))}</>;
 
  const avisos=<>{error&&<div role="alert" className="space-y-2 rounded-lg border border-danger-soft bg-danger-tint p-4 text-[14px] text-danger-text"><p>{error}</p>{retry&&<><p>No sabemos si la respuesta llegó después de guardar. Reintentá la misma operación para comprobarla sin duplicar.</p><Button disabled={busy} variant="outline" onClick={()=>void ejecutar(async()=>{const p=pending.current;if(p)await enviar(p.path,p.body);})}>Reintentar operación</Button></>}</div>}{success&&<p role="status" className="rounded-lg border border-success-soft bg-success-tint p-3 text-[14px] text-success-text">{success}</p>}
@@ -205,11 +206,11 @@ export function AgendaBarberiaClient({initialDate,initialView="dia",initialProfe
 
   {/* ---------- Tableta y computadora: encabezado, barra y grilla con panel ---------- */}
    <div className="hidden min-h-0 min-w-0 flex-1 flex-col gap-4 sm:flex">
-    <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><h1 className="titulo-pagina">{propio?"Mi agenda":"Agenda"}</h1><p className="mt-1 text-[15px] text-text-2">{fechaLarga(date)}{data?` · ${resumen}`:""}</p></div>
+    <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><Titulo acento={date===hoy?"de hoy":undefined}>{propio?"Mi agenda":"Agenda"}</Titulo><p className="mt-1 text-[15px] text-text-2">{fechaLarga(date)}{data?` · ${resumen}`:""}</p></div>
      <div className="flex flex-wrap gap-2">{pm.bloquear&&<Button variant="outline" className="h-10" disabled={disabled||!habilitado} onClick={abrirBloqueo}>Bloquear horario</Button>}<Button variant="outline" className="h-10" disabled={disabled||!habilitado} onClick={abrirSinTurno}>Atender sin {v.turno}</Button><Button className="h-10" disabled={disabled||!habilitado} onClick={abrirNuevo}><Plus className="h-4 w-4" strokeWidth={2} aria-hidden/>Reservar</Button></div></header>
     <div className="flex flex-wrap items-center gap-3">
      <div className="flex items-center rounded-md border bg-background"><button type="button" aria-label={view==="semana"?"Semana anterior":"Día anterior"} disabled={disabled} onClick={()=>setDate(addDaysISO(date,view==="semana"?-7:-1))} className={cn("flex h-10 w-10 items-center justify-center text-text-2 hover:text-foreground",FOCO)}><ChevronLeft className="h-[18px] w-[18px]" aria-hidden/></button><button type="button" disabled={disabled} onClick={()=>setDate(hoy)} className={cn("h-10 border-x px-4 text-[14px] font-medium",FOCO)}>Hoy</button><button type="button" aria-label={view==="semana"?"Semana siguiente":"Día siguiente"} disabled={disabled} onClick={()=>setDate(addDaysISO(date,view==="semana"?7:1))} className={cn("flex h-10 w-10 items-center justify-center text-text-2 hover:text-foreground",FOCO)}><ChevronRight className="h-[18px] w-[18px]" aria-hidden/></button></div>
-     <Segmentado etiqueta="Vista" valor={view} onChange={setView} disabled={disabled} opciones={[{valor:"dia",texto:"Día"},{valor:"semana",texto:"Semana"},{valor:"lista",texto:"Lista"}]}/>
+     <Segmentado etiqueta="Vista" tono="acento" valor={view} onChange={setView} disabled={disabled} opciones={[{valor:"dia",texto:"Día"},{valor:"semana",texto:"Semana"},{valor:"lista",texto:"Lista"}]}/>
      {chips&&<div className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5" aria-label="Filtrar por profesional">{chips}</div>}
     </div>
     {avisos}

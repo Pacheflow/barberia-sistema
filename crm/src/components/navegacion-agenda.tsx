@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Ellipsis, LogOut, X } from "lucide-react";
 import { NegocioMarca } from "@/components/brand-mark";
+import { Pastilla, usePastillaDeslizante } from "@/components/ui/pastilla-deslizante";
 import { BotonInstalar } from "@/components/pwa";
 import { BotonActivarAvisos } from "@/components/activar-avisos";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -68,10 +69,10 @@ function ItemLateral({ item, activo, unread }: { item: NavItem; activo: boolean;
       title={item.label}
       aria-current={activo ? "page" : undefined}
       className={cn(
-        "relative flex h-11 w-11 items-center justify-center gap-3 rounded-md text-[15px] font-medium transition-colors lg:h-10 lg:w-full lg:justify-start lg:px-3",
+        "relative z-10 flex h-11 w-11 items-center justify-center gap-3 rounded-md text-[15px] font-medium transition-[color,background-color] duration-[var(--dur-media)] ease-[var(--curva)] lg:h-10 lg:w-full lg:justify-start lg:px-3",
         foco,
         activo
-          ? "bg-riel-activo text-riel-activo-texto"
+          ? "bg-riel-activo text-riel-activo-texto group-data-[pastilla=lista]/nav:bg-transparent"
           : "text-text-2 hover:bg-accent hover:text-foreground"
       )}
     >
@@ -145,11 +146,23 @@ function useCerrarAfuera(abierto: boolean, cerrar: () => void) {
   return ref;
 }
 
+/**
+ * Bajo el nombre del negocio: la ciudad. En Brasa, la barbería se presenta
+ * como «Barber club · Asunción» (la guía de la marca).
+ */
+function subtituloNegocio(branding: Branding, apariencia: Apariencia, ciudad?: string | null): string | null {
+  const lugar = ciudad ?? branding.ciudad;
+  if (apariencia.tema === "brasa" && branding.rubro === "barberia") return ["Barber club", lugar].filter(Boolean).join(" · ");
+  return lugar ?? null;
+}
+
 export function BarraLateralAgenda(p: PropsNavegacionAgenda) {
   const { principales, ajustes } = agendaNav({ agenda: p.agenda, role: p.role, modulos: p.modulos, finanzasCarga: p.finanzasCarga, clientes: vocabularioDe(p.branding.rubro).clientes });
   const [cuenta, setCuenta] = useState(false);
   const ref = useCerrarAfuera(cuenta, () => setCuenta(false));
   const activo = (href: string) => isAgendaNavActive(p.pathname, href);
+  const pastilla = usePastillaDeslizante<HTMLElement>(p.pathname);
+  const subtitulo = subtituloNegocio(p.branding, p.apariencia, p.ciudad);
 
   return (
     <aside
@@ -160,12 +173,18 @@ export function BarraLateralAgenda(p: PropsNavegacionAgenda) {
       <div className="flex items-center gap-3 lg:px-1" title={p.branding.name}>
         <NegocioMarca branding={p.branding} />
         <div className="hidden min-w-0 lg:block">
-          <p className="line-clamp-2 text-[15px] font-semibold leading-tight">{p.branding.name}</p>
-          {(p.ciudad ?? p.branding.ciudad) && <p className="truncate text-[13px] text-text-3">{p.ciudad ?? p.branding.ciudad}</p>}
+          <p className="nombre-negocio line-clamp-2 text-[15px] font-semibold leading-tight">{p.branding.name}</p>
+          {subtitulo && <p className="truncate text-[13px] text-text-3">{subtitulo}</p>}
         </div>
       </div>
 
-      <nav className="mt-7 flex flex-col items-center gap-1.5 lg:items-stretch" aria-label="Secciones">
+      <nav
+        ref={pastilla.ref}
+        data-pastilla={pastilla.caja ? "lista" : undefined}
+        className="group/nav relative mt-7 flex flex-col items-center gap-1.5 lg:items-stretch"
+        aria-label="Secciones"
+      >
+        <Pastilla caja={pastilla.caja} animar={pastilla.animar} className="rounded-md bg-riel-activo" />
         {principales.map((item) => (
           <ItemLateral key={item.href} item={item} activo={activo(item.href)} unread={p.unread} />
         ))}
