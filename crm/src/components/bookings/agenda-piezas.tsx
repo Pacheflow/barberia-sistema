@@ -49,7 +49,7 @@ export function ChipEstado({ estado, className }: { estado: Estado; className?: 
 export function Avatar({ nombre, className }: { nombre: string; className?: string }) {
   return (
     <span
-      className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold text-text-2", className)}
+      className={cn("avatar-contacto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold text-text-2", className)}
       aria-hidden
     >
       {initials(nombre)}
@@ -100,7 +100,8 @@ export function TarjetaGrilla({
       style={style}
       aria-label={`${nombreTurno(b, cliente)}, ${rangoHoras(b.scheduledAt, b.endsAtUtc)}, ${ETIQUETA_ESTADO[e]}`}
       className={cn(
-        "absolute inset-x-1.5 z-10 flex overflow-hidden rounded-md border text-left transition-shadow hover:shadow-md",
+        "tarjeta-clic absolute inset-x-1.5 z-10 flex overflow-hidden rounded-md border text-left hover:shadow-md",
+        `estado-${e}`,
         s.tarjeta,
         seleccionada && "border-2 border-solid border-brand",
         FOCO

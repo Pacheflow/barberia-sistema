@@ -760,8 +760,11 @@
   min-height: 42px;
 }
 :root[data-tema="brasa"] .campo {
-  padding-inline: 16px;
   background: var(--bg);
+}
+/* Sin ícono adentro, el texto respira desde el borde de la pastilla. */
+:root[data-tema="brasa"] .campo:not([class*="pl-"]) {
+  padding-inline: 16px;
 }
 @media (pointer: coarse) {
   :root[data-tema="brasa"] :is(.boton, .campo) {
@@ -776,4 +779,126 @@
 :root[data-tema="brasa"] .tarjeta-en-curso {
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent), 0 8px 24px -12px var(--brillo-suave);
+}
+
+/* ---- Brasa: pantallas ---------------------------------------------------- */
+/* Números grandes de indicadores (30–34 px) y horas de listas (18–22 px). */
+:root[data-tema="brasa"] .indicador-valor {
+  font-weight: 400;
+  font-size: clamp(26px, 1.6vw + 12px, 34px);
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .indicador-aviso {
+  color: var(--accent-ink);
+}
+:root[data-tema="brasa"] .hora-grande {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.01em;
+  width: auto;
+  min-width: 3.4rem;
+}
+/* Barras de «Más pedidos»: con el brillo del acento. */
+:root[data-tema="brasa"] .barra-valor {
+  box-shadow: 0 0 12px var(--brillo-suave);
+}
+/* Agenda: la grilla sobre el carbón, columnas en Anton y la línea de «ahora»
+   en el brillo, por detrás de las tarjetas. */
+:root[data-tema="brasa"] .grilla-agenda,
+:root[data-tema="brasa"] .grilla-agenda .bg-background {
+  background-color: var(--bg-subtle);
+}
+:root[data-tema="brasa"] .grilla-agenda .tarjeta-clic {
+  background-color: var(--bg);
+}
+:root[data-tema="brasa"] .nombre-columna {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .linea-ahora-trazo {
+  border-color: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo-suave);
+}
+:root[data-tema="brasa"] .linea-ahora-punto {
+  background: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo);
+}
+/* Tarjetas de turno por estado (Brasa) y su leve brillo al pasar. */
+:root[data-tema="brasa"] .grilla-agenda .estado-realizada,
+:root[data-tema="brasa"] .grilla-agenda .estado-ausencia {
+  background-color: var(--bg-panel);
+}
+:root[data-tema="brasa"] .grilla-agenda .estado-en_curso {
+  background-color: var(--accent-tint);
+}
+:root[data-tema="brasa"] .estado-sin_confirmar {
+  border-style: dashed;
+  border-color: var(--warning-soft);
+}
+:root[data-tema="brasa"] .estado-confirmada:hover {
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--success-text) 45%, transparent);
+}
+:root[data-tema="brasa"] .estado-sin_confirmar:hover {
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--warning-text) 45%, transparent);
+}
+:root[data-tema="brasa"] .estado-en_curso:hover,
+:root[data-tema="brasa"] .estado-esperando:hover {
+  box-shadow: 0 8px 22px -12px var(--brillo-suave);
+}
+/* Avatares: superficie 2 con iniciales en Anton (los colores de identidad
+   quedan para Piedra). */
+:root[data-tema="brasa"] .avatar-contacto {
+  background: var(--bg-panel);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+:root[data-tema="brasa"] .buscador {
+  background: var(--bg);
+}
+/* Títulos de columna (Bandeja, Configuración): Anton grande. */
+:root[data-tema="brasa"] .titulo-columna {
+  font-size: 34px;
+  line-height: 1;
+}
+:root[data-tema="brasa"] .ajustes-activo {
+  color: var(--text);
+}
+/* Configuración › Barberos y Servicios: nombre en Anton, avatar en el
+   acento, «Activo» en verde e inactivos atenuados. */
+:root[data-tema="brasa"] .avatar-barbero {
+  display: flex;
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+:root[data-tema="brasa"] .nombre-fila {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .estado-activo {
+  border-color: transparent;
+  background: var(--success-tint);
+  color: var(--success-text);
+  font-weight: 600;
+}
+:root[data-tema="brasa"] .fila-inactiva .nombre-fila {
+  color: var(--text-3);
+}
+/* Turnos cortos (≤ 30 min): horario y nombre entran en la tarjeta. */
+:root[data-tema="brasa"] .tarjeta-turno {
+  padding-block: 5px;
+  gap: 0;
+}
+/* «En curso»: la palabra en blanco sobre el fondo de lo seleccionado. */
+:root[data-tema="brasa"] .estado-en_curso .text-brand-text {
+  color: var(--text);
 }

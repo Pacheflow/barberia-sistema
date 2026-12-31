@@ -1,9 +1,11 @@
 "use client";
 
+import { Titulo } from "@/components/ui/titulo";
+
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CheckCircle2, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { HORAS_CONFIRMACION, type HorasConfirmacion } from "@/lib/barberia-confirmacion";
 import { cn } from "@/lib/utils";
@@ -69,7 +71,7 @@ export function ConfirmacionCard() {
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <CardTitle>Confirmación de turnos</CardTitle>
+            <Titulo nivel={2} acento="de turnos">Confirmación</Titulo>
             <CardDescription className="mt-1">
               Antes de cada turno le escribimos al cliente por WhatsApp para que confirme que viene. Si no puede, le
               mandamos el enlace para cambiarlo o cancelarlo.
@@ -96,8 +98,8 @@ export function ConfirmacionCard() {
                   aria-checked={politica.hoursBefore === h}
                   onClick={() => politica.hoursBefore !== h && guardar({ hoursBefore: h })}
                   className={cn(
-                    "h-10 rounded-[var(--radio-control)] border px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                    politica.hoursBefore === h ? "border-brand bg-brand text-brand-fg" : "border-border-strong bg-background"
+                    "h-10 rounded-[var(--radio-control)] border px-4 text-sm font-medium transition-[background-color,border-color,box-shadow,transform] duration-[var(--dur-rapida)] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    politica.hoursBefore === h ? "boton-primario border-brand bg-brand text-brand-fg" : "boton-secundario border-border-strong bg-background"
                   )}
                 >
                   {ROTULO_HORAS[h]}
