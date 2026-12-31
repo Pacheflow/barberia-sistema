@@ -67,6 +67,10 @@ export const DEFAULT_BRANDING: Branding = {
  * que no esté aquí se deriva con la misma receta de siempre.
  */
 export const ACCENT_PRESETS: Record<string, { label: string; set: AccentSet }> = {
+  "#d2301a": {
+    label: "Barbería · Brasa",
+    set: { accent: "#d2301a", hover: "#b02814", soft: "#f2c3bb", tint: "#fbe9e6", text: "#b02814", fg: "#ffffff" },
+  },
   "#9a4a26": {
     label: "Barbería · Cobre",
     set: { accent: "#9a4a26", hover: "#82391a", soft: "#e6d2c9", tint: "#f6e9e2", text: "#9a4a26", fg: "#ffffff" },
@@ -188,6 +192,40 @@ const NAV_DARK: DarkRecipe = { bg: NAV_BG, minContrast: 3.5, soft: 0.72, tint: 0
 export const PIEDRA_OSCURO_BG = "#1c1b18";
 const PIEDRA_DARK: DarkRecipe = { ...PAGE_DARK, bg: hexToRgb(PIEDRA_OSCURO_BG) };
 
+/**
+ * Brasa (barbería): el rojo es el acento por defecto de una barbería. Un
+ * negocio que nunca eligió acento (la tinta por defecto) ve la brasa.
+ */
+export const BRASA_ROJO = "#d2301a";
+export const BRASA_BG = "#0d0c0b";
+/** El acento de Brasa exacto de la guía (texto blanco encima, 5:1). */
+const BRASA_SET: AccentSet & { glow: string } = {
+  accent: "#d2301a",
+  hover: "#bf2a15",
+  soft: "#7a2414",
+  tint: "#2a120c",
+  text: "#ff5a3c",
+  fg: "#ffffff",
+  glow: "#ff4a2b",
+};
+// Para otro acento: relleno con tinta legible, el fondo de lo seleccionado
+// hundido en el carbón y el texto aclarado hasta 4.5:1 sobre ese fondo.
+// El relleno se mide contra la tarjeta (#171513), la más clara de las dos.
+const BRASA_DARK: DarkRecipe = { bg: hexToRgb("#171513"), minContrast: 3, soft: 0.58, tint: 0.85, text: 0.3 };
+
+/**
+ * El acento sobre Brasa, con su brillo (`glow`: solo decorativo, nunca texto
+ * chico). El brillo se deriva del acento: cambiar el acento en Marca cambia
+ * también el resplandor.
+ */
+export function resolveBrasaAccentSet(accentHex: string): AccentSet & { glow: string } {
+  const hex = isValidHex(accentHex) ? accentHex.toLowerCase() : BRASA_ROJO;
+  const elegido = hex === DEFAULT_BRANDING.accent ? BRASA_ROJO : hex;
+  if (elegido === BRASA_ROJO) return BRASA_SET;
+  const s = darkAccentSet(elegido, BRASA_DARK);
+  return { ...s, glow: rgbToHex(mix(hexToRgb(s.accent), WHITE, 0.18)) };
+}
+
 /** El acento sobre Piedra oscuro. */
 export function resolvePiedraDarkAccentSet(accentHex: string): AccentSet {
   return darkAccentSet(accentHex, PIEDRA_DARK);
@@ -295,7 +333,25 @@ export function accentCssVariables(accentHex: string): string {
       ':root:root[data-tema="piedra-oscuro"]',
       resolvePiedraDarkAccentSet(accentHex)
     ) +
-    accentBlock(".nav-dark", resolveNavAccentSet(accentHex))
+    accentBlock(".nav-dark", resolveNavAccentSet(accentHex)) +
+    brasaBlock(resolveBrasaAccentSet(accentHex))
+  );
+}
+
+/**
+ * Brasa: el acento, su brillo y lo que sale de ellos. `--accent-ink` (el
+ * acento como texto sobre el carbón) es el aclarado; el anillo de foco, igual.
+ */
+function brasaBlock(s: AccentSet & { glow: string }): string {
+  const r = hexToRgb(s.glow);
+  const rgba = (a: number) => `rgba(${r.r},${r.g},${r.b},${a})`;
+  return (
+    accentBlock(':root:root[data-tema="brasa"]', s).slice(0, -1) +
+    `--accent-ink:${s.text};--ring:${s.text};--brillo:${s.glow};` +
+    `--brillo-suave:${rgba(0.35)};--brillo-tenue:${rgba(0.16)};` +
+    `--sombra-primario:0 8px 24px -8px ${rgba(0.55)};` +
+    `--sombra-primario-hover:0 12px 30px -8px ${rgba(0.7)};` +
+    `--portada:radial-gradient(120% 90% at 50% 100%, ${rgbToHex(mix(hexToRgb(s.accent), BLACK, 0.42))} 0%, ${rgbToHex(mix(hexToRgb(s.accent), hexToRgb(BRASA_BG), 0.8))} 45%, ${BRASA_BG} 100%);}`
   );
 }
 

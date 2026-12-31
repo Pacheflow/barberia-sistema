@@ -84,6 +84,7 @@ describe("white-label: acento", () => {
 
   it("los presets de Piedra traen los valores de la guía de estilo", () => {
     const guia: Record<string, [string, string, string]> = {
+      "#d2301a": ["Barbería · Brasa", "#fbe9e6", "#b02814"],
       "#9a4a26": ["Barbería · Cobre", "#f6e9e2", "#82391a"],
       "#3f7458": ["Spa · Salvia", "#e4efe8", "#325f48"],
       "#2459d6": ["Odontología · Azul", "#e5ecfb", "#1c47b0"],

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, Urbanist } from "next/font/google";
+import { Anton, Archivo, IBM_Plex_Mono, IBM_Plex_Sans, Instrument_Serif, Inter, Inter_Tight, Urbanist } from "next/font/google";
 import { accentCssVariables, DEFAULT_BRANDING } from "@/lib/branding";
 import { faviconHref } from "@/lib/favicon";
 import { appIconHref, NAV_INK, shortAppName } from "@/lib/pwa";
@@ -61,6 +61,15 @@ const instrumentSerif = Instrument_Serif({
   preload: false,
   display: "swap",
 });
+// Brasa (barbería) — Anton para los títulos. Solo la pide el tema Brasa
+// (`--font-display`), así que en Piedra el navegador nunca la descarga.
+const anton = Anton({
+  subsets: ["latin"],
+  weight: "400",
+  variable: "--font-anton",
+  preload: false,
+  display: "swap",
+});
 const plexMono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
@@ -106,7 +115,7 @@ export default async function RootLayout({
   return (
     <html
       lang="es"
-      className={`${urbanist.variable} ${archivo.variable} ${inter.variable} ${interTight.variable} ${plexSans.variable} ${instrumentSerif.variable} ${plexMono.variable}`}
+      className={`${urbanist.variable} ${archivo.variable} ${inter.variable} ${interTight.variable} ${plexSans.variable} ${instrumentSerif.variable} ${plexMono.variable} ${anton.variable}`}
       // La preferencia siempre es explícita: viaja resuelta en el HTML del
       // servidor, así que no hay divergencia con el cliente ni parpadeo.
       {...atributosHtml(apariencia)}

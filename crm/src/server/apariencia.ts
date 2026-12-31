@@ -3,8 +3,10 @@ import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { THEME_COOKIE } from "@/lib/theme";
+import { RUBRO_POR_DEFECTO } from "@/lib/vocabulario";
 import {
   APARIENCIA_COOKIE,
+  aparienciaPorRubro,
   aparienciaSchema,
   modoDe,
   parejaDe,
@@ -39,8 +41,13 @@ export const aparienciaDelNegocio = cache(async function aparienciaDelNegocio(or
         .limit(1)
     : // Sin sesión (login, layout raíz): la única organización de la instancia.
       await db.select({ metadata: schema.organization.metadata }).from(schema.organization).limit(1);
-  const r = aparienciaSchema.safeParse(leerMetadata(rows[0]?.metadata ?? null).apariencia);
-  return r.success ? r.data : null;
+  const meta = leerMetadata(rows[0]?.metadata ?? null);
+  const r = aparienciaSchema.safeParse(meta.apariencia);
+  if (r.success) return r.data;
+  // Nunca eligió: la del rubro (la barbería arranca en Brasa).
+  if (!rows[0]) return null;
+  const branding = meta.branding as { rubro?: unknown } | undefined;
+  return aparienciaPorRubro(branding?.rubro ?? RUBRO_POR_DEFECTO);
 });
 
 export async function guardarAparienciaDelNegocio(organizationId: string, a: Apariencia): Promise<void> {

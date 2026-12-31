@@ -128,6 +128,15 @@
     /* Densidad de filas de conversación */
     --row-py: 11px;
 
+    /* Brasa · movimiento: un solo juego de tiempos y curvas para todo. */
+    --dur-rapida: 120ms; /* hover, presionado */
+    --dur-media: 200ms; /* aparición, cambio de estado */
+    --dur-lenta: 320ms; /* paneles, modales, cambio de pantalla */
+    --curva: cubic-bezier(0.2, 0.8, 0.2, 1); /* salida suave */
+    --curva-entrada: cubic-bezier(0.4, 0, 1, 1); /* lo que se va */
+    /* La palabra de acento de los títulos (Instrument Serif itálica). */
+    --font-acento: var(--font-serif), Georgia, serif;
+
     /* 061 — Diseño de tarjetas (Menta). El marco es el fondo que se ve entre
        las tarjetas; la tarjeta, cada zona (riel, lista, hilo, panel). */
     --marco-1: #f1eee5;
@@ -578,4 +587,52 @@
     zoom: var(--escala);
     height: calc(100dvh / var(--escala));
   }
+}
+
+/* ---------------------------------------------------------------------------
+   Brasa (rubro Barbería) — tipografía y detalles que activa el tema.
+   Anton solo tiene peso 400: el peso se fija acá para que ningún
+   `font-semibold` lo engorde con una negrita falsa.
+   ------------------------------------------------------------------------- */
+:root[data-tema="brasa"] :is(h1, h2, .titulo-pagina, .titulo-seccion, .font-display) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .titulo-pagina {
+  font-size: clamp(34px, 2.4vw + 14px, 46px);
+  line-height: 1.02;
+}
+:root[data-tema="brasa"] .titulo-seccion {
+  font-size: 22px;
+  line-height: 1.1;
+}
+/* La palabra de acento del título: «AGENDA de hoy». En Piedra es la misma
+   letra del título, sin cambio de voz. */
+.acento-titulo {
+  font: inherit;
+}
+:root[data-tema="brasa"] .acento-titulo {
+  font-family: var(--font-acento);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--accent-ink);
+}
+/* Etiquetas pequeñas: Inter 11 px, 600, mayúsculas, tracking 0.12em. */
+:root[data-tema="brasa"] .etiqueta {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] body {
+  letter-spacing: 0;
+  caret-color: var(--accent-ink);
+}
+:root[data-tema="brasa"] ::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
 }
