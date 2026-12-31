@@ -1,4 +1,5 @@
 "use client";
+import { avisar } from "@/lib/avisos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Scissors, Users, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,7 +64,7 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
       const res=await fetch(`${endpoint}/${item.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:item.name,active:!item.active,serviceIds,expectedVersion:item.version})});
       const body=await res.json();
       if(!res.ok){if(res.status===409) await cargar();throw new Error(body.error?.message||"No se pudo cambiar el estado");}
-      setData(body);setSuccess(`${item.name}: ${item.active ? "desactivado" : "activado"}.`);
+      setData(body);avisar(`${item.name}: ${item.active ? "desactivado" : "activado"}`);
     }catch(e){setError(e instanceof Error?e.message:"No se pudo cambiar el estado");}
     finally{actionLock.current=false;setSaving(false);}
   }
@@ -82,7 +83,7 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
       const res = await fetch(edit ? `${endpoint}/${editor.id}` : endpoint, {method: edit ? "PATCH" : "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...payload, ...(edit ? {expectedVersion: editor.version} : {})})});
       const body = await res.json();
       if (!res.ok) { if (res.status === 409) await cargar(); throw new Error(body.error?.message || "No se guardaron los cambios"); }
-      setData(body); setEditor(null); setSuccess(profesional ? "Barbero guardado correctamente." : "Servicio guardado correctamente.");
+      setData(body); setEditor(null); avisar(profesional ? "Barbero guardado" : "Servicio guardado");
     } catch(e) { setError(e instanceof Error ? e.message : "No se guardaron los cambios. Intenta otra vez."); }
     finally { setSaving(false); }
   }

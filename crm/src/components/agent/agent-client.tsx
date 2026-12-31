@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Plus, Sparkles, Trash2 } from "lucide-react";
@@ -56,7 +57,6 @@ export function AgentClient() {
   const [aiMensaje, setAiMensaje] = useState<string | null>(null);
   const [entries, setEntries] = useState<KbEntry[]>([]);
   const [kbSize, setKbSize] = useState<{ chars: number; warnAt: number; warning: boolean } | null>(null);
-  const [saved, setSaved] = useState(false);
   // 036 — Por qué no se pudo encender (409 `sin_cerebro`): el mensaje del
   // servidor, tal cual, junto al interruptor.
   const [switchError, setSwitchError] = useState<string | null>(null);
@@ -116,8 +116,7 @@ export function AgentClient() {
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ role: "calificador" }),
     }).catch(() => null);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    avisar("Cambios del agente guardados");
     void refetch();
   }
 
@@ -141,8 +140,7 @@ export function AgentClient() {
       return false;
     }
     if (patch.enabled !== undefined) setSwitchError(null);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    avisar("Cambios del agente guardados");
     void refetch();
     return true;
   }
@@ -164,7 +162,6 @@ export function AgentClient() {
       <header className="flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-6 sm:py-4">
         <h2 className="text-[17px] font-bold tracking-tight">Agente de IA</h2>
         <div className="flex items-center gap-3">
-          {saved && <span className="text-xs text-primary">Guardado ✓</span>}
           <span className="text-sm text-muted-foreground">
             {profile.enabled ? "Encendido" : "Apagado"}
           </span>

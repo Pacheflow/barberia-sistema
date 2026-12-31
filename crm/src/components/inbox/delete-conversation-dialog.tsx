@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 
@@ -37,6 +38,7 @@ export function DeleteConversationDialog({
     setBusy(true);
     setError(null);
     const problema = await onConfirm(alsoContact);
+    if (!problema) avisar(alsoContact ? "Conversación y contacto eliminados" : "Conversación eliminada");
     // Si salió bien, quien abrió el diálogo ya lo cerró: no hay estado que tocar.
     if (problema) {
       setError(problema);

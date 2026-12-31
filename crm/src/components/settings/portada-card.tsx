@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageUp, Trash2 } from "lucide-react";
@@ -41,6 +42,7 @@ export function PortadaCard({ branding }: { branding: Branding }) {
     }
     const data = (await res.json()) as { portada: Branding["portada"] };
     setActual(data.portada);
+    avisar("Foto de portada actualizada");
     router.refresh();
   }
 
@@ -54,6 +56,7 @@ export function PortadaCard({ branding }: { branding: Branding }) {
       return;
     }
     setActual(null);
+    avisar("Foto de portada quitada");
     router.refresh();
   }
 

@@ -1420,3 +1420,36 @@ dialog[open]::backdrop {
   border-radius: 20px;
   font-size: 38px;
 }
+
+/* ---------------------------------------------------------------------------
+   Avisos flotantes (Fase 6): entran desde abajo, se van con fundido.
+   ------------------------------------------------------------------------- */
+@keyframes aviso-entrar {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+}
+.aviso-flotante {
+  animation: aviso-entrar var(--dur-media) var(--curva) backwards;
+  transition: opacity 200ms var(--curva-entrada);
+}
+.aviso-flotante.aviso-saliendo {
+  opacity: 0;
+}
+:root[data-tema="brasa"] .aviso-flotante {
+  background: var(--bg-panel);
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+:root[data-tema="brasa"] .aviso-exito {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 3px 0 0 var(--success-text);
+}
+:root[data-tema="brasa"] .aviso-error {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 3px 0 0 var(--danger-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-flotante {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .aviso-flotante.aviso-saliendo {
+    transition: opacity 120ms ease-out !important;
+  }
+}

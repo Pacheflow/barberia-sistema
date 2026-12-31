@@ -5,6 +5,7 @@ import { aparienciaActual } from "@/server/apariencia";
 import { getBranding } from "@/server/branding";
 import { AppShell } from "@/components/app-shell";
 import { PantallaCarga } from "@/components/pantalla-carga";
+import { AvisosFlotantes } from "@/components/avisos-flotantes";
 import { resolveCommit } from "@/lib/version";
 import { agendaEnabled } from "@/server/agenda/flag";
 import { enabledChannels } from "@/server/channels/enabled";
@@ -64,6 +65,8 @@ export default async function AppLayout({
     >
       {children}
     </AppShell>
+    {/* Fase 6 — Las confirmaciones cortas de todo el panel. */}
+    <AvisosFlotantes />
     </>
   );
 }
