@@ -14,7 +14,7 @@ import { MINUTOS_LIMITE_GESTION, normalizarCelular, type ClienteWeb, type Horari
  * turno («Tu turno»): desde ahí se cambia o se cancela hasta 2 horas antes.
  */
 
-type Paso = 1 | 2 | 3 | 4 | "listo" | "turno" | "cambio" | "cancelado";
+type Paso = 1 | 2 | 3 | 4 | "listo" | "turno" | "cambio" | "cancelado" | "yaTenes";
 const CUALQUIERA = "any";
 const FOCO = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
@@ -65,7 +65,10 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const base = `/api/reservar/${negocio.slug}`;
   const zona = negocio.zona;
 
-  const [paso, setPaso] = useState<Paso>(turnoInicial ? (turnoInicial.estado === "cancelada" ? "cancelado" : "turno") : 1);
+  // Desde el chat con un turno por delante: primero se muestra ese turno (el
+  // botón viejo de WhatsApp no se puede borrar y puede volver a tocarse).
+  const proximo = turnoInicial ? null : cliente?.proximo ?? null;
+  const [paso, setPaso] = useState<Paso>(turnoInicial ? (turnoInicial.estado === "cancelada" ? "cancelado" : "turno") : proximo ? "yaTenes" : 1);
   const [servicioId, setServicioId] = useState<string | null>(null);
   const [profId, setProfId] = useState<string | null>(null);
   const [desde, setDesde] = useState(negocio.hoy);
@@ -77,8 +80,9 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const [tel, setTel] = useState(cliente?.celular ?? "");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [turno, setTurno] = useState<TurnoWeb | null>(turnoInicial ?? null);
-  const [enlace, setEnlace] = useState<string | null>(enlaceInicial ?? null);
+  const [turno, setTurno] = useState<TurnoWeb | null>(turnoInicial ?? proximo?.turno ?? null);
+  const [enlace, setEnlace] = useState<string | null>(enlaceInicial ?? proximo?.enlace ?? null);
+  const [avisado, setAvisado] = useState(false);
   const [cambiado, setCambiado] = useState(false);
   const [confirmarCancelar, setConfirmarCancelar] = useState(false);
   const [cambioConCualquiera, setCambioConCualquiera] = useState(false);
@@ -147,10 +151,10 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       const offerToken = await oferta();
       if (!offerToken || !pendiente.current) return;
       if (paso === 4) {
-        const r = await pedir<{ turno: TurnoWeb; enlace: string }>(`${base}/reservas`, { visitante, offerToken, operationKey: pendiente.current.operationKey, name: nombre.trim(), phone: tel, ...(cliente ? { cliente: cliente.token } : {}) });
+        const r = await pedir<{ turno: TurnoWeb; enlace: string; avisado?: boolean }>(`${base}/reservas`, { visitante, offerToken, operationKey: pendiente.current.operationKey, name: nombre.trim(), phone: tel, ...(cliente ? { cliente: cliente.token } : {}) });
         if (!r.ok) { if (esOcupado(r.code)) ocupado(r.message); else setError(r.message); return; }
         pendiente.current = null;
-        setTurno(r.data.turno); setEnlace(r.data.enlace); setCambiado(false);
+        setTurno(r.data.turno); setEnlace(r.data.enlace); setCambiado(false); setAvisado(!!r.data.avisado);
         // La dirección pasa a ser la del turno: guardarla es guardar cómo volver.
         window.history.replaceState(null, "", `/reservar/${negocio.slug}/turno/${r.data.enlace}`);
         setPaso("listo");
@@ -177,8 +181,26 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
     if (paso === 2 || paso === 3 || paso === 4) irA((paso - 1) as Paso);
   }
   function otraReserva() {
-    window.location.href = `/reservar/${negocio.slug}`;
+    if (!cliente) { window.location.href = `/reservar/${negocio.slug}`; return; }
+    // Llegó desde el chat: se queda reconocido (nombre y celular) y empieza de cero.
+    window.history.replaceState(null, "", `/reservar/${negocio.slug}?c=${encodeURIComponent(cliente.token)}`);
+    pendiente.current = null;
+    setTurno(null); setEnlace(null); setAvisado(false); setCambiado(false);
+    setServicioId(null); setProfId(null); setElegido(null); setDia(null); setDesde(negocio.hoy);
+    irA(1);
   }
+
+  /** Del aviso «Ya tenés un turno» a la página de ese turno. */
+  function verTurno() {
+    if (enlace) window.history.replaceState(null, "", `/reservar/${negocio.slug}/turno/${enlace}`);
+    irA("turno");
+  }
+
+  // Volver al chat se ofrece siempre: arriba en todas las pantallas y como
+  // botón en las que cierran algo (reservado, tu turno, cancelado).
+  const volverWa = negocio.whatsapp ? (
+    <a href={negocio.whatsapp} className={cn("flex h-12 w-full items-center justify-center rounded-xl bg-brand px-4 font-semibold text-brand-fg hover:bg-brand-hover", FOCO)}>Volver a WhatsApp</a>
+  ) : null;
 
   const enPasos = typeof paso === "number" || paso === "cambio";
   const numeroPaso = typeof paso === "number" ? paso : 3;
@@ -316,9 +338,10 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       <div className="space-y-2">
         <span aria-hidden className="flex h-12 w-12 items-center justify-center rounded-full bg-success-tint text-[22px] text-success-text">✓</span>
         {tituloDe(cambiado ? "Turno cambiado" : `¡Listo${nombre ? `, ${primerNombre(nombre)}` : ""}!`)}
-        <p className="text-text-2">{cambiado ? "Tu turno quedó en el horario nuevo." : "Tu turno quedó reservado."}{conWa ? " Antes del turno te pedimos por WhatsApp que lo confirmes." : ""}</p>
+        <p className="text-text-2">{cambiado ? "Tu turno quedó en el horario nuevo." : "Tu turno quedó reservado."}{avisado ? " Te mandamos el detalle por WhatsApp." : conWa ? " Antes del turno te pedimos por WhatsApp que lo confirmes." : ""}</p>
       </div>
       {tarjetaTurno}
+      {volverWa}
       <div className="flex flex-col gap-2 sm:flex-row">
         <button type="button" onClick={() => archivoCalendario(turno, negocio.nombre)} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl border border-border-strong bg-background px-4 font-semibold", FOCO)}>Agregar a mi calendario</button>
         <button type="button" onClick={() => irA("turno")} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl border border-border-strong bg-background px-4 font-semibold", FOCO)}>Cambiar o cancelar</button>
@@ -353,8 +376,22 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
         <p className="rounded-lg bg-secondary px-4 py-3 text-[14px]">{conWa ? "Faltan menos de 2 horas: escribinos por WhatsApp." : "Faltan menos de 2 horas: comunicate directamente con el negocio."}</p>
       ))}
       {aviso()}
+      {volverWa}
       {!pasado && <p className="text-[13px] text-text-3">Se puede cambiar o cancelar hasta {MINUTOS_LIMITE_GESTION / 60} horas antes del turno, siempre que el horario nuevo esté libre.</p>}
       <button type="button" onClick={otraReserva} className={cn("text-[15px] font-medium underline underline-offset-2", FOCO)}>Reservar otro turno</button>
+    </div>
+  );
+
+  const vistaYaTenes = turno && (
+    <div className="space-y-5">
+      {tituloDe(`Ya tenés un turno${nombre ? `, ${primerNombre(nombre)}` : ""}`)}
+      <p className="text-text-2">Este es tu próximo turno. Podés verlo o cambiarlo, o reservar otro.</p>
+      {tarjetaTurno}
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <button type="button" onClick={verTurno} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl bg-brand px-4 font-semibold text-brand-fg hover:bg-brand-hover", FOCO)}>Ver o cambiar mi turno</button>
+        <button type="button" onClick={otraReserva} className={cn("h-12 w-full sm:w-auto sm:flex-1 rounded-xl border border-border-strong bg-background px-4 font-semibold", FOCO)}>Reservar otro turno</button>
+      </div>
+      {volverWa}
     </div>
   );
 
@@ -362,11 +399,12 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
     <div className="space-y-4">
       {tituloDe("Turno cancelado")}
       <p className="text-text-2">Liberamos el horario del {fechaTexto(turno.inicioUtc)}.</p>
-      <button type="button" onClick={otraReserva} className={cn("h-12 rounded-xl bg-brand px-6 font-semibold text-brand-fg hover:bg-brand-hover", FOCO)}>Reservar otro turno</button>
+      {volverWa}
+      <button type="button" onClick={otraReserva} className={cn("h-12 w-full rounded-xl border border-border-strong bg-background px-6 font-semibold sm:w-auto", FOCO)}>Reservar otro turno</button>
     </div>
   );
 
-  const contenido = paso === 1 ? pasoServicio : paso === 2 ? pasoProfesional : paso === 3 || paso === "cambio" ? pasoCuando : paso === 4 ? pasoDatos : paso === "listo" ? vistaListo : paso === "turno" ? vistaTurno : vistaCancelado;
+  const contenido = paso === 1 ? pasoServicio : paso === 2 ? pasoProfesional : paso === 3 || paso === "cambio" ? pasoCuando : paso === 4 ? pasoDatos : paso === "listo" ? vistaListo : paso === "turno" ? vistaTurno : paso === "yaTenes" ? vistaYaTenes : vistaCancelado;
 
   // Computadora: los pasos hechos, plegados.
   const plegados = typeof paso === "number" ? [
@@ -388,6 +426,12 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
             <h1 className="truncate font-display text-[18px] font-bold lg:text-[20px]">{negocio.nombre}</h1>
             <p className="text-[13px] text-text-2">Reservá tu turno</p>
           </div>
+          {negocio.whatsapp && (
+            <a href={negocio.whatsapp} aria-label="Volver a WhatsApp" className={cn("ml-auto flex h-11 shrink-0 items-center rounded-full border border-border-strong px-4 text-[14px] font-semibold hover:bg-secondary", FOCO)}>
+              <span className="sm:hidden">WhatsApp</span>
+              <span className="hidden sm:inline">Volver a WhatsApp</span>
+            </a>
+          )}
         </div>
       </header>
 

@@ -9,6 +9,7 @@ import { ArrowLeft, X } from "lucide-react";
 import {
   estadoDe,
   ESTILO_ESTADO,
+  ETIQUETA_CORTA,
   ETIQUETA_ESTADO,
   etiquetaMinuto,
   hora,
@@ -112,7 +113,7 @@ export function TarjetaGrilla({
             {b.endsAtUtc && <span className="tarjeta-turno-fin"> – {hora(b.endsAtUtc)}</span>}
           </span>
           {/* El estado siempre con palabra, también en las tarjetas cortas. */}
-          <span className={cn("shrink-0 text-[12px] font-semibold", s.chip.split(" ").find((c) => c.startsWith("text-")))} aria-hidden>{ETIQUETA_ESTADO[e]}</span>
+          <span className={cn("shrink-0 text-[12px] font-semibold", s.chip.split(" ").find((c) => c.startsWith("text-")))} aria-hidden>{ETIQUETA_CORTA[e]}</span>
         </span>
         <span className={cn("texto-nombre truncate", s.texto)}>{nombreTurno(b, cliente)}</span>
         {!corta && (

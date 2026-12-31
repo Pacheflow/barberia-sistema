@@ -28,7 +28,19 @@ type Profile = {
   /** 034 */
   role: string;
   tools: ClaveHerramienta[];
+  /** 6B — Minutos sin el equipo para que la IA vuelva sola (0 = a mano). */
+  resumeAfterMinutes: number;
 };
+
+const OPCIONES_VUELTA: { minutos: number; texto: string }[] = [
+  { minutos: 30, texto: "A los 30 minutos" },
+  { minutos: 60, texto: "A la hora" },
+  { minutos: 120, texto: "A las 2 horas" },
+  { minutos: 240, texto: "A las 4 horas" },
+  { minutos: 480, texto: "A las 8 horas" },
+  { minutos: 1440, texto: "Al día siguiente (24 horas)" },
+  { minutos: 0, texto: "Nunca: la reactivo yo" },
+];
 
 type KbEntry = {
   id: string;
@@ -352,6 +364,26 @@ function ProfileSection({
             value={form.greeting ?? ""}
             onChange={(e) => setForm({ ...form, greeting: e.target.value })}
           />
+        </div>
+        <div className="space-y-1.5 border-t pt-4">
+          <Label htmlFor="agent-resume">Cuándo vuelve la IA a una conversación pausada</Label>
+          <select
+            id="agent-resume"
+            className="h-11 w-full rounded-md border bg-background px-3 text-sm"
+            value={profile.resumeAfterMinutes}
+            onChange={(e) => void onSave({ resumeAfterMinutes: Number(e.target.value) })}
+          >
+            {OPCIONES_VUELTA.map((o) => (
+              <option key={o.minutos} value={o.minutos}>
+                {o.texto}
+              </option>
+            ))}
+          </select>
+          <p className="text-xs text-muted-foreground">
+            La IA se pausa sola cuando el cliente pide hablar con alguien o cuando alguien del equipo
+            responde (desde el panel o el celular). Vuelve cuando el cliente escribe de nuevo y pasó
+            este tiempo sin que nadie del equipo escriba. Si la pausás vos desde la ficha, no vuelve sola.
+          </p>
         </div>
         <Button
           onClick={() => {

@@ -60,7 +60,13 @@ export const reservaWeb = z
   .strict();
 
 /** Lo que la página ya sabe del cliente que llegó desde WhatsApp. */
-export type ClienteWeb = { token: string; nombre: string; celular: string };
+export type ClienteWeb = {
+  token: string;
+  nombre: string;
+  celular: string;
+  /** Su próximo turno, si ya tiene uno: la página lo muestra antes de reservar otro. */
+  proximo: { enlace: string; turno: TurnoWeb } | null;
+};
 
 export const consultaCambioWeb = z
   .object({ professionalId: id.optional(), from: fechaSchema, to: fechaSchema })
@@ -89,6 +95,8 @@ export type NegocioWeb = {
   ultimoDia: string;
   /** Plan con confirmación por WhatsApp (Medio en adelante, cuando exista). */
   confirmaPorWhatsapp: boolean;
+  /** El chat del negocio (`https://wa.me/…`): la página siempre ofrece volver. */
+  whatsapp: string | null;
   servicios: { id: string; nombre: string; minutos: number; precio: string; profesionales: string[] }[];
   profesionales: { id: string; nombre: string }[];
 };

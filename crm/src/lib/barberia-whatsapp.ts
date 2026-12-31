@@ -80,6 +80,21 @@ const fechaTurno = (d: Date, zona: string) =>
 const lineaTurno = (t: TurnoMenu, zona: string) => `${t.servicio}${t.profesional ? ` con ${t.profesional}` : ""}, ${fechaTurno(t.inicio, zona)}`;
 
 /**
+ * El aviso por WhatsApp después de reservar desde la página (llegando desde
+ * el chat), con el botón a la página del turno para cambiarlo o cancelarlo.
+ */
+export function mensajeTurnoReservado(t: Omit<TurnoMenu, "url">, zona: string, url: string) {
+  const fecha = fechaTurno(t.inicio, zona);
+  const cuerpo = [
+    "✅ Tu turno quedó reservado",
+    `✂️ ${t.servicio}${t.profesional ? ` con ${t.profesional}` : ""}`,
+    `📅 ${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}`,
+    "Podés cambiarlo o cancelarlo hasta 2 horas antes.",
+  ].join("\n");
+  return { interactive: botonEnlace(cuerpo, ROTULO_VER_TURNO, url), texto: `${cuerpo}\n[${ROTULO_VER_TURNO}]` };
+}
+
+/**
  * La respuesta a «Mis reservas». Un turno: botón directo a su página. Varios:
  * texto con un enlace por turno (un mensaje interactivo lleva un solo enlace).
  * Ninguno: botón para reservar.

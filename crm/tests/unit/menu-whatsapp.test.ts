@@ -6,6 +6,7 @@ import {
   mensajeMisReservas,
   mensajeOpciones,
   mensajeReservar,
+  mensajeTurnoReservado,
   ROTULO_MENU,
   ROTULO_RESERVAR,
   ROTULO_VER_TURNO,
@@ -55,6 +56,23 @@ describe("leerBotonMenu", () => {
   it("no se confunde con los botones de confirmación del chat", () => {
     expect(leerBotonBarberia("barberia:menu:persona")).toBeNull();
     expect(leerBotonMenu(`barberia:v1:confirm:bi_x:${"a".repeat(64)}`)).toBeNull();
+  });
+});
+
+describe("mensajeTurnoReservado (6B: aviso después de reservar por la página)", () => {
+  it("trae servicio, profesional, día y hora del negocio, y el botón a la página del turno", () => {
+    const m = mensajeTurnoReservado({ servicio: "Corte", profesional: "Kurepa", inicio: new Date("2027-01-01T12:15:00Z") }, "America/Asuncion", "https://a.b/reservar/x/turno/t1");
+    expect(m.interactive.type).toBe("cta_url");
+    expect(m.interactive.action.parameters).toEqual({ display_text: ROTULO_VER_TURNO, url: "https://a.b/reservar/x/turno/t1" });
+    expect(m.texto).toMatch(/^✅ Tu turno quedó reservado/);
+    expect(m.texto).toMatch(/Corte con Kurepa/);
+    expect(m.texto).toMatch(/Viernes, 1 de enero/);
+    expect(m.texto).toMatch(/09:15/); // 12:15 UTC en Asunción
+    expect(m.texto).toMatch(/2 horas antes/);
+  });
+  it("sin profesional no deja un «con» colgando", () => {
+    const m = mensajeTurnoReservado({ servicio: "Corte", profesional: null, inicio: new Date("2027-01-01T12:15:00Z") }, "America/Asuncion", "https://a.b/t");
+    expect(m.texto).toMatch(/✂️ Corte\n/);
   });
 });
 

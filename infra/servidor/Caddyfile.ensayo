@@ -1,0 +1,48 @@
+# Prueba con WhatsApp real desde una PC (ver docker-compose.ensayo.yml).
+
+# El panel: solo en esta PC (los puertos se publican en 127.0.0.1).
+{$DOMAIN} {
+	encode zstd gzip
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	reverse_proxy crm:3000 {
+		flush_interval -1
+	}
+}
+
+# Lo que entra por el túnel desde internet: SOLO el webhook de WhatsApp.
+# Sin puerto publicado; nada más que el túnel llega acá.
+:8080 {
+	header -Server
+
+	@webhook {
+		method GET POST
+		path_regexp ^/api/webhooks/wa/[^/]+$
+	}
+	handle @webhook {
+		# Meta manda lotes chicos; más de 1 MB no es un webhook.
+		request_body {
+			max_size 1MB
+		}
+		# El cuerpo pasa intacto: la firma de Meta se comprueba sobre él.
+		reverse_proxy crm:3000
+	}
+	# La página pública de reservas (la que abre el cliente desde WhatsApp), su
+	# API y los archivos que necesita para dibujarse. Nada del panel.
+	@reservas {
+		path /reservar/* /api/reservar/* /_next/static/* /favicon.ico
+	}
+	handle @reservas {
+		request_body {
+			max_size 64KB
+		}
+		reverse_proxy crm:3000
+	}
+
+	handle {
+		respond 404
+	}
+}

@@ -31,8 +31,8 @@ export type TurnoVista = {
 export type Estado = "confirmada" | "esperando" | "sin_confirmar" | "en_curso" | "realizada" | "cancelada" | "ausencia" | "bloqueo";
 
 /**
- * El estado que se ve. «Confirmada» = asistencia confirmada; «Sin confirmar» =
- * agendada sin confirmar; «Esperando respuesta» = se le pidió la confirmación
+ * El estado que se ve. «Asistencia confirmada» = el cliente avisó que viene;
+ * «Reservado» = agendado, sin esa confirmación todavía; «Esperando respuesta» = se le pidió la confirmación
  * por WhatsApp y todavía puede contestar; «En curso» = iniciada y sin terminar.
  */
 export function estadoDe(b: TurnoVista): Estado {
@@ -48,15 +48,20 @@ export function estadoDe(b: TurnoVista): Estado {
 
 /** Siempre con palabra, nunca solo color. */
 export const ETIQUETA_ESTADO: Record<Estado, string> = {
-  confirmada: "Confirmada",
+  // «Reservado» y no «Sin confirmar»: el turno ya está tomado; lo que falta
+  // es que el cliente avise que viene (la confirmación de asistencia).
+  confirmada: "Asistencia confirmada",
   esperando: "Esperando respuesta",
-  sin_confirmar: "Sin confirmar",
+  sin_confirmar: "Reservado",
   en_curso: "En curso",
   realizada: "Realizada",
   cancelada: "Cancelada",
   ausencia: "Ausencia",
   bloqueo: "Bloqueo",
 };
+
+/** En las tarjetas angostas de la grilla: lo mismo, más corto. */
+export const ETIQUETA_CORTA: Record<Estado, string> = { ...ETIQUETA_ESTADO, confirmada: "Confirmada" };
 
 /** Clases de cada estado (tokens del tema; el acento es el del negocio). */
 export const ESTILO_ESTADO: Record<Estado, { chip: string; barra: string; tarjeta: string; texto: string }> = {

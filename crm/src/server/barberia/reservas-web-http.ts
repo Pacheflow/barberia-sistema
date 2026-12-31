@@ -42,7 +42,8 @@ export function reservasWebHandler(ruta: RutaWeb) {
       return apiError(429, "rate_limited", "Demasiados intentos. Esperá un momento y volvé a probar.");
     if (req.method !== "GET") {
       const origin = req.headers.get("origin");
-      if (origin && origin !== new URL(process.env.APP_BASE_URL || req.url).origin) return apiError(403, "forbidden", "Origen de solicitud no permitido");
+      const permitidos = [process.env.APP_BASE_URL || req.url, process.env.RESERVAS_BASE_URL].filter((u): u is string => !!u).map(u => new URL(u).origin);
+      if (origin && !permitidos.includes(origin)) return apiError(403, "forbidden", "Origen de solicitud no permitido");
     }
     try {
       if (ruta === "turno") return Response.json(await verTurno(negocio, token ?? ""));

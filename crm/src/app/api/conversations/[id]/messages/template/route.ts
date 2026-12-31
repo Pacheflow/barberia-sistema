@@ -6,6 +6,7 @@ import {
   TemplateError,
   templateErrorStatus,
 } from "@/server/whatsapp/templates";
+import { pausarPorRespuestaDelPanel } from "@/server/inbox/pausa-ia";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export const POST = withPermiso("whatsapp", async (session, req: Request, ctx: P
         body.data.variables ??
         (body.data.variable === undefined ? undefined : [body.data.variable]),
     });
+    await pausarPorRespuestaDelPanel(session.organizationId, id).catch(() => {});
     return Response.json({ messageId: result.messageId });
   } catch (err) {
     if (err instanceof TemplateError) {
