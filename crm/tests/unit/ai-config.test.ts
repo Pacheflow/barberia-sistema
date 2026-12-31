@@ -55,6 +55,9 @@ describe("URLs del proveedor", () => {
     expect(apiRoot("https://openrouter.ai/api/")).toBe("https://openrouter.ai/api/v1");
     expect(apiRoot("https://api.groq.com/openai/v1")).toBe("https://api.groq.com/openai/v1");
     expect(apiRoot("https://api.groq.com/openai/v1/")).toBe("https://api.groq.com/openai/v1");
+    // Gemini (compatible con OpenAI): la versión va antes de `/openai`.
+    expect(apiRoot("https://generativelanguage.googleapis.com/v1beta/openai")).toBe("https://generativelanguage.googleapis.com/v1beta/openai");
+    expect(apiRoot("https://generativelanguage.googleapis.com/v1beta/openai/")).toBe("https://generativelanguage.googleapis.com/v1beta/openai");
     expect(chatCompletionsUrl("http://localhost:3000/api/dev/ai-mock")).toBe(
       "http://localhost:3000/api/dev/ai-mock/v1/chat/completions"
     );

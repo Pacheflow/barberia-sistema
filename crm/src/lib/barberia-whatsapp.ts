@@ -4,11 +4,12 @@ export function leerBotonBarberia(id: string | undefined) {
   const m = /^barberia:v1:(confirm|back):(bi_[a-zA-Z0-9_]+):([a-f0-9]{64})$/.exec(id);
   return m ? { action: m[1] as "confirm" | "back", intentId: m[2]!, token: m[3]! } : null;
 }
-export function botonesBarberia(intentId: string, token: string, summary: string) {
+export function botonesBarberia(intentId: string, token: string, summary: string, purpose?: string) {
   if (!/^bi_[a-zA-Z0-9_]+$/.test(intentId) || !/^[a-f0-9]{64}$/.test(token) || summary.length > 900) throw Error("Propuesta no representable");
-  return { type: "button", body: { text: summary + "\nRevisá la propuesta; todavía no está confirmada." }, action: { buttons: [
-    { type: "reply", reply: { id: `barberia:v1:confirm:${intentId}:${token}`, title: "Confirmar" } },
-    { type: "reply", reply: { id: `barberia:v1:back:${intentId}:${token}`, title: "Volver" } },
+  const [si, no] = purpose === "cancel" ? ["Sí, cancelar", "No, dejarlo"] : ["Confirmar", "Cambiar"];
+  return { type: "button", body: { text: summary }, action: { buttons: [
+    { type: "reply", reply: { id: `barberia:v1:confirm:${intentId}:${token}`, title: si } },
+    { type: "reply", reply: { id: `barberia:v1:back:${intentId}:${token}`, title: no } },
   ] } };
 }
 export function origenReserva(b: { entryKind?: string | null; creationChannel?: string | null; source?: string | null }) {

@@ -70,7 +70,9 @@ export function presetDeBaseUrl(baseUrl: string): AiProviderId {
  */
 export function apiRoot(baseUrl: string): string {
   const sinBarra = baseUrl.trim().replace(/\/+$/, "");
-  return /\/v1$/i.test(sinBarra) ? sinBarra : `${sinBarra}/v1`;
+  // Si ya trae una versión en la ruta, es la raíz: `…/v1` (Groq, OpenAI) o
+  // `…/v1beta/openai` (la compatible con OpenAI de Gemini, visto en la 6B).
+  return /\/v\d+(?:alpha|beta)?(?:\/|$)/i.test(sinBarra) ? sinBarra : `${sinBarra}/v1`;
 }
 
 export function chatCompletionsUrl(baseUrl: string): string {
