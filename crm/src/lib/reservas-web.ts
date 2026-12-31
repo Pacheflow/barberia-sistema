@@ -109,6 +109,8 @@ export type NegocioWeb = {
   horario: string | null;
   /** «Barber club» junto al nombre, en la barbería. */
   subtitulo: string | null;
+  /** El logo subido en Marca (para la pantalla de carga), o null. */
+  marca: { accent: string; favicon: { mime: string; version: number } | null };
 };
 
 const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];

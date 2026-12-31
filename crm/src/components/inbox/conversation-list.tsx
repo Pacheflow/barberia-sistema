@@ -433,7 +433,7 @@ export function ConversationList({
               : "Sin resultados para este filtro."}
           </p>
         ) : (
-          <ul>
+          <ul className="lista-escalonada">
             {visible.map((c) => {
               const unread = c.unreadCount > 0;
               const active = selectedId === c.id;

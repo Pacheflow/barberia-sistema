@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Titulo } from "@/components/ui/titulo";
+import { PantallaCarga } from "@/components/pantalla-carga";
 import { fechaLarga, guaranies, hora as horaDe, sumarDias } from "@/lib/agenda-vista";
 import { MINUTOS_LIMITE_GESTION, normalizarCelular, type ClienteWeb, type HorarioWeb, type NegocioWeb, type TurnoWeb } from "@/lib/reservas-web";
 
@@ -90,6 +91,15 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   // La oferta y la llave de la operación en curso: un reintento reusa las dos.
   const pendiente = useRef<{ startUtc: string; offerToken: string; operationKey: string } | null>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
+  // Brasa · Fase 5 — Hacia dónde se movió el paso: el contenido entra desde
+  // la derecha al avanzar y desde la izquierda al volver.
+  const pasoPrevio = useRef<Paso>(paso);
+  const [direccion, setDireccion] = useState<"adelante" | "atras" | null>(null);
+  if (pasoPrevio.current !== paso) {
+    const orden = (p: Paso) => (typeof p === "number" ? p : p === "cambio" ? 3 : 5);
+    setDireccion(orden(paso) < orden(pasoPrevio.current) ? "atras" : "adelante");
+    pasoPrevio.current = paso;
+  }
 
   const servicio = negocio.servicios.find(s => s.id === servicioId) ?? null;
   const enCambio = paso === "cambio";
@@ -229,7 +239,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const pasoServicio = (
     <div className="space-y-3">
       {tituloDe("¿Qué te", "vas a hacer?")}
-      <ul className="space-y-2" aria-label="Servicios">
+      <ul className="lista-escalonada space-y-2" aria-label="Servicios">
         {negocio.servicios.map(s => (
           <li key={s.id}>
             <button type="button" aria-pressed={servicioId === s.id} onClick={() => { setServicioId(s.id); setElegido(null); pendiente.current = null; if (profId && profId !== CUALQUIERA && !s.profesionales.includes(profId)) setProfId(null); }} className={cn(opcion(servicioId === s.id), "flex min-h-[64px] items-center gap-4 px-4 py-3")}>
@@ -246,7 +256,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
   const pasoProfesional = (
     <div className="space-y-3">
       {tituloDe("¿Con", "quién?")}
-      <ul className="space-y-2" aria-label="Profesionales">
+      <ul className="lista-escalonada space-y-2" aria-label="Profesionales">
         {[{ id: CUALQUIERA, nombre: "El primero libre" }, ...profesionalesDelServicio].map(p => (
           <li key={p.id}>
             <button type="button" aria-pressed={profId === p.id} onClick={() => { setProfId(p.id); setElegido(null); pendiente.current = null; }} className={cn(opcion(profId === p.id), "flex min-h-[64px] items-center gap-4 px-4 py-3")}>
@@ -297,7 +307,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
         })}
       </div>
       {horarios === null ? (
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label="Buscando horarios">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-12 animate-pulse rounded-xl bg-secondary" />)}</div>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy="true" aria-label="Buscando horarios">{Array.from({ length: 8 }, (_, i) => <div key={i} className="esqueleto h-12 rounded-xl" />)}</div>
       ) : horarios.length === 0 ? (
         <p className="rounded-xl border border-border bg-background px-4 py-5 text-center text-text-2">No quedan horarios libres en estos días. Probá con los días siguientes{!enCambio && profId !== CUALQUIERA ? " o con «El primero libre»" : ""}.</p>
       ) : (
@@ -436,6 +446,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
 
   return (
     <div className="reservar min-h-dvh bg-subtle text-foreground">
+      <PantallaCarga lugar="reservas" branding={{ name: negocio.nombre, ...negocio.marca }} subtitulo={negocio.subtitulo?.toLowerCase()} />
       <header className="reservar-cabecera relative z-10 border-b border-border bg-background">
         <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 py-3.5 lg:px-[60px] lg:py-5">
           <span aria-hidden className="inicial-negocio flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-tint font-display text-[18px] font-bold text-brand-text">{negocio.nombre.charAt(0).toUpperCase()}</span>
@@ -476,7 +487,7 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
           )}
           {enPasos && (
             <div className="space-y-2 lg:hidden">
-              {!enCambio && <div className="progreso-reserva flex gap-1.5" aria-hidden>{[1, 2, 3, 4].map(n => <span key={n} className={cn("h-1 flex-1 rounded-full", n <= numeroPaso ? "progreso-lleno bg-brand" : "bg-border")} />)}</div>}
+              {!enCambio && <div className="progreso-reserva flex gap-1.5" aria-hidden>{[1, 2, 3, 4].map(n => <span key={n} className={cn("progreso-segmento h-1 flex-1 rounded-full bg-border", n <= numeroPaso && "progreso-lleno")}><span className="bg-brand" /></span>)}</div>}
               <div className="flex items-center gap-2">
                 {(numeroPaso > 1 || enCambio) && <button type="button" onClick={atras} className={cn("-ml-2 flex h-11 items-center rounded-full px-2 text-[15px] font-medium text-text-2", FOCO)}>‹ Atrás</button>}
                 <p className="etiqueta etiqueta-acento text-[13px] text-text-2" aria-live="polite">{enCambio ? "Cambiando tu turno" : `Paso ${numeroPaso} de 4`}</p>
@@ -493,8 +504,8 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
           ))}
 
           <div className={cn(enPasos && "paso-actual lg:rounded-2xl lg:border-2 lg:border-brand lg:bg-background lg:p-6")}>
-            {enPasos && <div className="space-y-4">{contenido}{aviso()}</div>}
-            {!enPasos && <div className="mx-auto max-w-[560px] rounded-2xl border border-border bg-background p-5 lg:p-6">{contenido}</div>}
+            {enPasos && <div key={String(paso)} className={cn("space-y-4", direccion && `paso-${direccion}`)}>{contenido}{aviso()}</div>}
+            {!enPasos && <div key={String(paso)} className={cn("mx-auto max-w-[560px] rounded-2xl border border-border bg-background p-5 lg:p-6", direccion && "entrada-seccion")}>{contenido}</div>}
           </div>
 
           {pendientes.map(p => (

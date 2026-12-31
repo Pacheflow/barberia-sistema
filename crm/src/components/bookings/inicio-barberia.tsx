@@ -13,6 +13,7 @@ import { useEvents } from "@/components/use-events";
 import { addDaysISO } from "@/lib/time/slots";
 import { diaDe, estadoDe, fechaLarga, guaranies, hora } from "@/lib/agenda-vista";
 import { Titulo } from "@/components/ui/titulo";
+import { Contador } from "@/components/ui/contador";
 import { ChipEstado, Esqueleto, FOCO, Segmentado } from "./agenda-piezas";
 import { cn } from "@/lib/utils";
 import { mayus, vocabularioDe, type Vocabulario } from "@/lib/vocabulario";
@@ -47,7 +48,7 @@ export function mover(period: Periodo, date: string, n: number) {
 }
 
 function Indicador({ titulo, valor, detalle, aviso }: { titulo: string; valor: string; detalle: string; aviso?: boolean }) {
-    return <div className="indicador min-w-0 rounded-lg border bg-background p-4 sm:p-5"><p className="text-[13px] font-medium text-text-2">{titulo}</p><p className={cn("indicador-valor mt-2 font-display text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[30px]", aviso && "indicador-aviso text-warning-text")}>{valor}</p><p className="mt-2 text-[13px] text-text-3">{detalle}</p></div>;
+    return <div className="indicador min-w-0 rounded-lg border bg-background p-4 sm:p-5"><p className="text-[13px] font-medium text-text-2">{titulo}</p><p className={cn("indicador-valor mt-2 font-display text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[30px]", aviso && "indicador-aviso text-warning-text")}><Contador texto={valor} /></p><p className="mt-2 text-[13px] text-text-3">{detalle}</p></div>;
 }
 function Tarjeta({ titulo, acento, accion, children, className }: { titulo: string; acento?: string; accion?: React.ReactNode; children: React.ReactNode; className?: string }) {
     return <section className={cn("min-w-0 rounded-lg border bg-background", className)}><header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5"><Titulo nivel={2} acento={acento}>{titulo}</Titulo>{accion}</header><div className="p-4 sm:p-5">{children}</div></section>;
@@ -107,7 +108,7 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
     const maxServicio = Math.max(1, ...(data?.services ?? []).map(s => s.count));
     const primerNombre = nombre?.trim().split(/\s+/)[0];
 
-    const listaProximos = (filas: typeof proximos) => !hoyTurnos ? <div className="space-y-2">{[0, 1, 2].map(i => <Esqueleto key={i} className="h-12"/>)}</div> : filas.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">No quedan {v.turnos} para hoy.</p> : <ul className="divide-y">{filas.map(b => <li key={b.id}><Link href={`/bookings?vista=dia&fecha=${initialDate}`} className={cn("flex min-h-[56px] items-center gap-3 py-2.5 hover:bg-row-hover", FOCO)}><span className="hora-grande w-12 shrink-0 text-[15px] font-semibold tabular-nums">{hora(b.scheduledAt)}</span><span className="min-w-0 flex-1"><span className="texto-nombre block truncate">{b.contactName ?? v.ocasional}</span><span className="block truncate text-[13px] text-text-2">{[b.serviceNameSnapshot, propio ? null : b.professionalNameSnapshot].filter(Boolean).join(" · ")}</span></span><ChipEstado estado={estadoDe(b)}/></Link></li>)}</ul>;
+    const listaProximos = (filas: typeof proximos) => !hoyTurnos ? <div className="space-y-2">{[0, 1, 2].map(i => <Esqueleto key={i} className="h-12"/>)}</div> : filas.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">No quedan {v.turnos} para hoy.</p> : <ul className="lista-escalonada divide-y">{filas.map(b => <li key={b.id}><Link href={`/bookings?vista=dia&fecha=${initialDate}`} className={cn("flex min-h-[56px] items-center gap-3 py-2.5 hover:bg-row-hover", FOCO)}><span className="hora-grande w-12 shrink-0 text-[15px] font-semibold tabular-nums">{hora(b.scheduledAt)}</span><span className="min-w-0 flex-1"><span className="texto-nombre block truncate">{b.contactName ?? v.ocasional}</span><span className="block truncate text-[13px] text-text-2">{[b.serviceNameSnapshot, propio ? null : b.professionalNameSnapshot].filter(Boolean).join(" · ")}</span></span><ChipEstado estado={estadoDe(b)}/></Link></li>)}</ul>;
 
     if (!conNumeros) {
         // Recepción: los turnos del día y nada de montos.
@@ -151,7 +152,7 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
          {listaProximos(proximos)}
         </Tarjeta>
         <Tarjeta titulo={propio ? "Mis más pedidos" : "Más pedidos"}>
-         {data.services.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">Todavía no hay atenciones terminadas en este período.</p> : <ol className="space-y-3">{data.services.slice(0, 6).map(s => <li key={s.serviceId}><div className="mb-1 flex justify-between gap-3 text-[14px]"><span className="truncate font-medium">{s.name}</span><span className="tabular-nums text-text-2">{s.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><div className="barra-valor h-full rounded-full bg-brand" style={{ width: `${(s.count / maxServicio) * 100}%` }}/></div></li>)}</ol>}
+         {data.services.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">Todavía no hay atenciones terminadas en este período.</p> : <ol className="lista-escalonada space-y-3">{data.services.slice(0, 6).map(s => <li key={s.serviceId}><div className="mb-1 flex justify-between gap-3 text-[14px]"><span className="truncate font-medium">{s.name}</span><span className="tabular-nums text-text-2">{s.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><div className="barra-valor h-full rounded-full bg-brand" style={{ width: `${(s.count / maxServicio) * 100}%` }}/></div></li>)}</ol>}
         </Tarjeta>
        </div>
 

@@ -507,12 +507,17 @@
   }
 }
 
+/* Movimiento reducido: sin desplazamientos, escalas, escalonados ni barridos.
+   Lo que entra lo hace con un fundido corto (≤ 120 ms); ver el bloque
+   «Sistema de movimiento» al final, que reemplaza sus animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -1078,4 +1083,340 @@
 .portada-foto-reservas {
   -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
+}
+
+
+/* ===========================================================================
+   Sistema de movimiento (Brasa · Fase 5). Solo transform y opacity; los
+   rellenos de animación son `backwards` para no dejar un transform puesto
+   (un transform vivo cambiaría dónde se ubican los `position: fixed`).
+   ========================================================================= */
+@keyframes mov-entrar-arriba {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+@keyframes mov-fundido {
+  from { opacity: 0; }
+}
+@keyframes mov-escalar {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes mov-desde-derecha {
+  from { opacity: 0; transform: translate3d(32px, 0, 0); }
+}
+@keyframes mov-desde-izquierda {
+  from { opacity: 0; transform: translate3d(-32px, 0, 0); }
+}
+@keyframes mov-pop {
+  0% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes mov-crecer-x {
+  from { transform: scaleX(0); }
+}
+@keyframes mov-brillo-esqueleto {
+  to { transform: translateX(100%); }
+}
+@keyframes mov-destello {
+  0% { box-shadow: 0 0 0 0 var(--destello, var(--accent)); }
+  35% { box-shadow: 0 0 0 4px var(--destello, var(--accent)); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Cambio de sección: el contenido nuevo sube 8 px con fundido. */
+.entrada-seccion {
+  animation: mov-entrar-arriba var(--dur-media) var(--curva) backwards;
+}
+
+/* Un `position: fixed` dentro de la sección se ubicaría respecto de ella
+   mientras dura la entrada (el transform crea su bloque contenedor): queda
+   invisible esos 200 ms y aparece con fundido ya en su lugar. */
+.entrada-seccion .fijo-diferido {
+  animation: mov-fundido 160ms var(--dur-media) var(--curva) backwards;
+}
+
+/* Listas: escalonado de 35 ms, solo los primeros 8 (el resto, directo). */
+.lista-escalonada > :nth-child(-n + 8) {
+  animation: mov-entrar-arriba var(--dur-media) var(--curva) backwards;
+}
+.lista-escalonada > :nth-child(2) { animation-delay: 35ms; }
+.lista-escalonada > :nth-child(3) { animation-delay: 70ms; }
+.lista-escalonada > :nth-child(4) { animation-delay: 105ms; }
+.lista-escalonada > :nth-child(5) { animation-delay: 140ms; }
+.lista-escalonada > :nth-child(6) { animation-delay: 175ms; }
+.lista-escalonada > :nth-child(7) { animation-delay: 210ms; }
+.lista-escalonada > :nth-child(8) { animation-delay: 245ms; }
+
+/* Modales y menús: el fondo con fundido, la caja escala 0.96 → 1. */
+.fixed.inset-0.bg-overlay {
+  animation: mov-fundido var(--dur-media) var(--curva) backwards;
+}
+.fixed.inset-0.bg-overlay > :not(.panel-lateral) {
+  animation: mov-escalar var(--dur-media) var(--curva) backwards;
+}
+dialog[open] {
+  animation: mov-escalar var(--dur-media) var(--curva) backwards;
+}
+dialog[open]::backdrop {
+  animation: mov-fundido var(--dur-media) var(--curva) backwards;
+}
+/* Paneles laterales (turno, nueva reserva, bloqueo): entran desde la derecha. */
+.panel-lateral {
+  animation: mov-desde-derecha var(--dur-lenta) var(--curva) backwards;
+}
+
+/* Esqueletos de carga: un brillo que recorre de izquierda a derecha. */
+.esqueleto {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-panel);
+  border-radius: var(--radio-control, 10px);
+}
+.esqueleto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 7%, transparent), transparent);
+  animation: mov-brillo-esqueleto 1.4s var(--curva) infinite;
+}
+
+/* Datos: las barras de «Más pedidos» crecen desde 0. */
+.barra-valor {
+  transform-origin: left center;
+  animation: mov-crecer-x 600ms var(--curva) backwards;
+}
+
+/* Lo que se elige hace un «pop» corto (reservas: servicio, día y hora). */
+.opcion-elegida,
+.hora-elegida,
+.dia-elegido {
+  animation: mov-pop var(--dur-media) var(--curva);
+}
+
+/* Reservas: al pasar de paso, el contenido se desliza según la dirección. */
+.paso-adelante {
+  animation: mov-desde-derecha var(--dur-lenta) var(--curva) backwards;
+}
+.paso-atras {
+  animation: mov-desde-izquierda var(--dur-lenta) var(--curva) backwards;
+}
+/* La barra de progreso se llena animada. */
+.progreso-segmento {
+  position: relative;
+  overflow: hidden;
+}
+.progreso-segmento > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--dur-lenta) var(--curva);
+}
+.progreso-segmento.progreso-lleno > span {
+  transform: scaleX(1);
+}
+
+/* Un turno que cambia de estado en vivo (SSE) destella con su color. */
+.destello-estado {
+  animation: mov-destello 900ms var(--curva);
+}
+.estado-confirmada.destello-estado { --destello: var(--success-text); }
+.estado-sin_confirmar.destello-estado { --destello: var(--warning-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada-seccion,
+  .entrada-seccion .fijo-diferido,
+  .lista-escalonada > :nth-child(-n + 8),
+  .fixed.inset-0.bg-overlay,
+  .fixed.inset-0.bg-overlay > :not(.panel-lateral),
+  dialog[open],
+  .panel-lateral,
+  .paso-adelante,
+  .paso-atras {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .esqueleto::after,
+  .barra-valor,
+  .opcion-elegida,
+  .hora-elegida,
+  .dia-elegido,
+  .destello-estado {
+    animation: none !important;
+  }
+  .progreso-segmento > span {
+    transition: none !important;
+  }
+  .tarjeta-clic:hover,
+  .tarjeta-clic:active,
+  .boton-primario:hover,
+  .boton-primario:active {
+    transform: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Pantalla de carga (Fase 5). ~1,2–1,8 s de coreografía; se va en cuanto la
+   página está lista (ver `pantalla-carga.tsx`).
+   ------------------------------------------------------------------------- */
+@keyframes carga-logo {
+  0% { opacity: 0; transform: scale(0.6) rotate(-10deg); }
+  70% { opacity: 1; transform: scale(1.04) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes carga-halo {
+  0% { opacity: 0.55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes carga-barrido {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+@keyframes carga-cruzar {
+  from { transform: rotate(-7deg) scaleX(0); }
+  to { transform: rotate(-7deg) scaleX(1); }
+}
+.pantalla-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+  background: radial-gradient(58% 46% at 50% 52%, color-mix(in srgb, var(--accent) 20%, var(--bg-subtle)), var(--bg-subtle) 100%);
+  background-color: var(--bg-subtle);
+  color: var(--text);
+  transition:
+    opacity var(--dur-lenta) var(--curva-entrada),
+    transform var(--dur-lenta) var(--curva-entrada);
+}
+.pantalla-carga.saliendo {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.carga-logo {
+  position: relative;
+  animation: carga-logo 560ms var(--curva) backwards;
+}
+.carga-logo::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 24px 2px var(--brillo-suave, transparent);
+  opacity: 0;
+  animation: carga-halo 1.2s 560ms var(--curva) infinite;
+}
+.carga-nombre {
+  position: relative;
+  overflow: hidden;
+  max-width: 92vw;
+  padding: 0 0.1em;
+  font-family: var(--font-display, inherit);
+  font-weight: 400;
+  font-size: clamp(48px, 9vw, 104px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-align: center;
+  animation: mov-entrar-carga 520ms 220ms var(--curva) backwards;
+}
+:root:not([data-tema="brasa"]) .carga-nombre {
+  text-transform: none;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: clamp(36px, 6vw, 64px);
+}
+@keyframes mov-entrar-carga {
+  from { opacity: 0; transform: translate3d(0, 40px, 0); }
+}
+.carga-nombre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  mix-blend-mode: overlay;
+  transform: translateX(-120%);
+  animation: carga-barrido 900ms 700ms var(--curva) backwards;
+}
+.carga-subtitulo {
+  font-family: var(--font-acento);
+  font-style: italic;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1;
+  color: var(--accent-ink, var(--accent-text));
+  animation: mov-fundido 400ms 480ms var(--curva) backwards;
+}
+.carga-linea {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  /* El centro de la línea cae bajo el nombre (sube ~7.4vw hasta la mitad). */
+  top: calc(58% + 7.4vw);
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+  animation: carga-cruzar 700ms 420ms var(--curva) backwards;
+}
+:root[data-tema="brasa"] .carga-linea {
+  background: var(--brillo);
+  box-shadow: 0 0 14px 1px var(--brillo-suave), 0 0 36px 4px var(--brillo-tenue);
+}
+.carga-logo,
+.carga-nombre,
+.carga-subtitulo,
+.carga-barra {
+  z-index: 1;
+}
+.carga-barra {
+  position: relative;
+  margin-top: 18px;
+  width: 180px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+.carga-barra > span {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: mov-crecer-x 1.5s 300ms var(--curva) backwards;
+}
+:root[data-tema="brasa"] .carga-barra > span {
+  background: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo-suave);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carga-logo,
+  .carga-nombre,
+  .carga-subtitulo,
+  .carga-linea {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .carga-logo::after,
+  .carga-nombre::after,
+  .carga-barra > span {
+    animation: none !important;
+  }
+  .pantalla-carga {
+    transition: opacity 120ms ease-out !important;
+  }
+  .pantalla-carga.saliendo {
+    transform: none;
+  }
+}
+:root .carga-logo .marca-iniciales {
+  width: 88px;
+  height: 88px;
+  border-radius: 20px;
+  font-size: 38px;
 }

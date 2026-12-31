@@ -4,6 +4,7 @@ import { getSessionOrNull, sesionDeAuth } from "@/lib/auth/session";
 import { aparienciaActual } from "@/server/apariencia";
 import { getBranding } from "@/server/branding";
 import { AppShell } from "@/components/app-shell";
+import { PantallaCarga } from "@/components/pantalla-carga";
 import { resolveCommit } from "@/lib/version";
 import { agendaEnabled } from "@/server/agenda/flag";
 import { enabledChannels } from "@/server/channels/enabled";
@@ -38,6 +39,13 @@ export default async function AppLayout({
   const finanzasCarga = (await accesoFinanzas(session)) === "carga";
 
   return (
+    <>
+    {/* Brasa · Fase 5 — La primera entrada de la sesión (después del login). */}
+    <PantallaCarga
+      lugar="panel"
+      branding={branding}
+      subtitulo={branding.rubro === "barberia" ? "barber club" : branding.ciudad}
+    />
     <AppShell
       branding={branding}
       userName={authSession?.user.name ?? "Usuario"}
@@ -56,5 +64,6 @@ export default async function AppLayout({
     >
       {children}
     </AppShell>
+    </>
   );
 }

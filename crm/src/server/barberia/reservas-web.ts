@@ -131,6 +131,7 @@ export async function negocioWeb(slug: string, ahora = new Date()): Promise<Nego
     portada: urlPortada(marca?.portada ?? null, n.slug),
     horario: n.horario,
     subtitulo: marca?.rubro === "barberia" ? "Barber club" : null,
+    marca: { accent: marca?.accent ?? "#1b1a17", favicon: marca?.favicon ?? null },
   };
 }
 
