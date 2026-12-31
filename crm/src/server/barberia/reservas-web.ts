@@ -7,6 +7,7 @@ import {
   normalizarCelular,
   puedeGestionar,
   resumenHorario,
+  diasCerrados,
   type ClienteWeb,
   type HorarioWeb,
   type NegocioWeb,
@@ -23,6 +24,7 @@ import { mensajeTurnoReservado } from "@/lib/barberia-whatsapp";
 import { listarCatalogo } from "./catalogo";
 import { confirmaPorWhatsapp } from "./confirmacion";
 import { leerHorarios, type Tx } from "./horarios";
+import type { HorariosDto } from "@/lib/barberia-horarios";
 import { diaLocal } from "./disponibilidad";
 import {
   accionReserva,
@@ -52,7 +54,7 @@ import {
 
 const SIN_PAGINA = new CatalogoError(404, "not_found", "Esta página de reservas no existe");
 
-type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number; horario: string | null };
+type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number; horario: string | null; horarios: HorariosDto };
 
 /** El negocio de la página, o null si no existe o no tiene reservas por la página. */
 export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
@@ -62,7 +64,7 @@ export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
   if (!org?.slug || !(await tieneModulo(org.id, "reservas_web"))) return null;
   const h = await leerHorarios(org.id);
   if (h.policy.mode !== "barber") return null;
-  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead, horario: resumenHorario(h.shop) };
+  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead, horario: resumenHorario(h.shop), horarios: h };
 }
 
 async function negocioOError(slug: string): Promise<Negocio> {
@@ -120,6 +122,7 @@ export async function negocioWeb(slug: string, ahora = new Date()): Promise<Nego
     logo: null,
     zona: n.zona,
     ...plazo(n, ahora),
+    cerrados: diasCerrados(n.horarios.shop, n.horarios.exceptions, plazo(n, ahora).hoy, plazo(n, ahora).ultimoDia),
     // Medio en adelante, cuando exista el envío (módulo `confirmacion`).
     confirmaPorWhatsapp: await confirmaPorWhatsapp(n.id),
     whatsapp: await chatDelNegocio(n.id),

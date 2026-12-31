@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { normalizeBranding } from "@/lib/branding";
 import { sniffPortadaMime, urlPortada } from "@/lib/portada";
-import { resumenHorario } from "@/lib/reservas-web";
+import { diasCerrados, resumenHorario } from "@/lib/reservas-web";
 
 const t = (start: number, end: number) => [{ start, end }];
 const semana = (dias: Record<number, { start: number; end: number }[]>) => Array.from({ length: 7 }, (_, d) => dias[d] ?? []);
@@ -59,5 +59,21 @@ describe("Brasa — foto de portada", () => {
     expect(urlPortada(null)).toBeNull();
     expect(urlPortada({ version: 7 })).toBe("/api/branding/portada?v=7");
     expect(urlPortada({ version: 7 }, "la-esquina")).toBe("/api/reservar/la-esquina/portada?v=7");
+  });
+});
+
+describe("Reservas — días cerrados del local", () => {
+  // 2027-01-01 es viernes; el local abre de lunes a viernes.
+  const s = semana({ 1: t(540, 1140), 2: t(540, 1140), 3: t(540, 1140), 4: t(540, 1140), 5: t(540, 1140) });
+  it("sin horario ese día de la semana es «Cerrado»", () => {
+    expect(diasCerrados(s, [], "2027-01-01", "2027-01-04")).toEqual(["2027-01-02", "2027-01-03"]);
+  });
+  it("un día especial del local manda: cerrado, o reemplazado sin tramos; abrir un sábado lo saca", () => {
+    const ex = [
+      { professionalId: null, day: "2027-01-01", mode: "closed" as const, intervals: [] },
+      { professionalId: null, day: "2027-01-02", mode: "replace" as const, intervals: t(540, 720) },
+      { professionalId: "pro_1", day: "2027-01-04", mode: "closed" as const, intervals: [] },
+    ];
+    expect(diasCerrados(s, ex, "2027-01-01", "2027-01-04")).toEqual(["2027-01-01", "2027-01-03"]);
   });
 });

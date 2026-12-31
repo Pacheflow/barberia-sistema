@@ -109,9 +109,37 @@ export type NegocioWeb = {
   horario: string | null;
   /** «Barber club» junto al nombre, en la barbería. */
   subtitulo: string | null;
+  /**
+   * Días del plazo en que el LOCAL no atiende (sin horario ese día de la
+   * semana o cerrado por un día especial): la página dice «Cerrado». Un día
+   * abierto sin lugar dice «Sin turnos disponibles».
+   */
+  cerrados: string[];
   /** El logo subido en Marca (para la pantalla de carga), o null. */
   marca: { accent: string; favicon: { mime: string; version: number } | null };
 };
+
+/**
+ * Los días entre `desde` y `hasta` (AAAA-MM-DD, inclusive) en que el local
+ * está cerrado: un día especial del local manda (cerrado, o con horario
+ * reemplazado sin tramos); si no hay, vale el horario de ese día de la semana
+ * (`semana[0]` es el domingo).
+ */
+export function diasCerrados(
+  semana: { start: number; end: number }[][],
+  excepciones: { professionalId: string | null; day: string; mode: "closed" | "replace"; intervals: { start: number; end: number }[] }[],
+  desde: string,
+  hasta: string
+): string[] {
+  const cerrados: string[] = [];
+  for (let t = Date.parse(desde + "T12:00:00Z"), fin = Date.parse(hasta + "T12:00:00Z"); t <= fin; t += 86400000) {
+    const dia = new Date(t).toISOString().slice(0, 10);
+    const especial = excepciones.find(e => e.professionalId === null && e.day === dia);
+    const tramos = especial ? (especial.mode === "closed" ? [] : especial.intervals) : semana[new Date(t).getUTCDay()] ?? [];
+    if (tramos.length === 0) cerrados.push(dia);
+  }
+  return cerrados;
+}
 
 const DIAS_CORTOS = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const hhmm = (m: number) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;

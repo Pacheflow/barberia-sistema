@@ -297,11 +297,14 @@ export function ReservarCliente({ negocio, enlace: enlaceInicial, turno: turnoIn
       <div className="grid grid-cols-4 gap-2 sm:grid-cols-7" role="group" aria-label="Días">
         {diasVentana.map(d => {
           const hay = (horarios ?? []).some(h => h.dia === d), sel = dia === d, cargando = horarios === null;
+          // «Cerrado»: el local no atiende ese día. «Sin turnos disponibles»: abre, pero no queda lugar.
+          const cerrado = negocio.cerrados.includes(d), lleno = !cargando && !hay && !cerrado;
+          const estadoDia = cerrado ? "Cerrado" : lleno ? "Sin turnos disponibles" : d === negocio.hoy ? "Hoy" : "";
           return (
-            <button key={d} type="button" disabled={cargando || !hay} aria-pressed={sel} aria-label={`${fechaLarga(d)}${!cargando && !hay ? ", sin horarios" : ""}`} onClick={() => { setDia(d); setElegido(null); }} className={cn("boton-dia flex h-[72px] flex-col items-center justify-center rounded-xl border transition-colors", sel ? "dia-elegido border-brand bg-brand text-brand-fg" : hay ? "border-border bg-background hover:border-border-strong" : "dia-sin-lugar border-dashed border-border-strong bg-subtle text-text-3", FOCO)}>
+            <button key={d} type="button" disabled={cargando || !hay || cerrado} aria-pressed={sel} aria-label={`${fechaLarga(d)}${cerrado ? ", cerrado" : lleno ? ", sin turnos disponibles" : ""}`} onClick={() => { setDia(d); setElegido(null); }} className={cn("boton-dia flex min-h-[72px] flex-col items-center justify-center rounded-xl border py-1.5 transition-colors", sel ? "dia-elegido border-brand bg-brand text-brand-fg" : hay && !cerrado ? "border-border bg-background hover:border-border-strong" : cerrado ? "dia-sin-lugar border-dashed border-border-strong bg-subtle text-text-3" : "dia-sin-lugar border-border bg-subtle text-text-3", FOCO)}>
               <span className="text-[12px] capitalize">{diaSemana(d)}</span>
               <span className="numero-dia text-[18px] font-semibold tabular-nums">{Number(d.slice(8))}</span>
-              <span className="text-[11px]">{d === negocio.hoy ? "Hoy" : !cargando && !hay ? "Sin lugar" : ""}</span>
+              <span className={cn("text-center", lleno ? "px-1 text-[10px] leading-[1.1]" : "text-[11px]")}>{estadoDia}</span>
             </button>
           );
         })}
