@@ -909,7 +909,7 @@ class ToolRuntime:
 
     def finalize_reply(self, text: str) -> str:
         if self._profile.barberia:
-            return getattr(self,"barberia_reply",None) or "Contame qué servicio o cambio necesitás. Si la fecha u hora es ambigua, necesito aclararla antes de avanzar."
+            return getattr(self,"barberia_reply",None) or "Contame qué te querés hacer y para qué día, y te busco horario."
         """Booking confirmation is authoritative, not left to model wording.
 
         El enlace se nombra neutro: la reunión la entrega un conector (Zoom,

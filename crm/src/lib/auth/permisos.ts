@@ -8,8 +8,8 @@
  * menú, ni como botón deshabilitado, ni por URL directa). El servidor lo
  * exige igual: el menú solo evita ofrecerlo.
  *
- * En la Parte 4 esto se multiplica por el plan: lo que ve una persona es
- * plan × rol.
+ * Parte 4 — Esto se multiplica por el plan: lo que ve una persona es
+ * plan × rol (`permitido` en `src/lib/planes/modulos.ts`).
  */
 
 export const ROLES = ["owner", "admin", "recepcion", "profesional"] as const;
@@ -45,8 +45,12 @@ export type Capacidad =
   | "whatsapp.eliminar"
   /** Finanzas con totales (Parte 6). */
   | "finanzas.ver"
-  /** Configuración del negocio: profesionales, servicios, horarios, marca, IA, WhatsApp… */
+  /** Configuración del negocio: profesionales, servicios, horarios, marca… */
   | "config"
+  /** Parte 4 — Configuración de WhatsApp: conexión, plantillas, webhook (módulo bandeja). */
+  | "config.whatsapp"
+  /** Parte 4 — Configuración de la IA: proveedor, agente, conocimiento, Laboratorio (módulo whatsapp_ia). */
+  | "config.ia"
   /** Configuración › Usuarios. */
   | "usuarios"
   /** Estadísticas y cobros de todo el negocio. */
@@ -67,6 +71,8 @@ const TABLA: Record<Capacidad, readonly Rol[]> = {
   "whatsapp.eliminar": ["owner", "admin"],
   "finanzas.ver": ["owner", "admin"],
   config: ["owner", "admin"],
+  "config.whatsapp": ["owner", "admin"],
+  "config.ia": ["owner", "admin"],
   usuarios: ["owner", "admin"],
   estadisticas: ["owner", "admin"],
   plan: ["owner"],

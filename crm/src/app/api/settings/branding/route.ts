@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { apiError, parseBody, withAuth } from "@/lib/api";
 import { getSessionOrNull } from "@/lib/auth/session";
-import { isValidHex, resolveAccentSet } from "@/lib/branding";
+import { APERTURA_MINIMA, esEnlaceMapa, isValidHex, resolveAccentSet } from "@/lib/branding";
 import { CURRENCIES } from "@/lib/money";
 import { RUBROS } from "@/lib/vocabulario";
 import { getBranding, saveBranding } from "@/server/branding";
@@ -23,6 +23,21 @@ const putSchema = z.object({
   /** Piedra — Opcionales: un cliente que no los manda conserva los guardados. */
   rubro: z.enum(RUBROS).optional(),
   ciudad: z.string().trim().max(40).nullable().optional(),
+  /** Brasa — Opcionales: vacíos (null) esconden su línea en ingreso y reservas. */
+  direccion: z.string().trim().max(80).nullable().optional(),
+  mapsUrl: z
+    .string()
+    .trim()
+    .refine(esEnlaceMapa, "Pegá el enlace completo del mapa (empieza con https://)")
+    .nullable()
+    .optional(),
+  apertura: z
+    .number()
+    .int()
+    .min(APERTURA_MINIMA, `El año tiene que ser ${APERTURA_MINIMA} o después`)
+    .refine(a => a <= new Date().getUTCFullYear(), "El año no puede ser futuro")
+    .nullable()
+    .optional(),
 });
 
 export const PUT = withAuth(async (session, req: Request) => {
@@ -39,7 +54,12 @@ export const PUT = withAuth(async (session, req: Request) => {
     ...body.data,
     rubro: body.data.rubro ?? actual.rubro,
     ciudad: body.data.ciudad === undefined ? actual.ciudad : body.data.ciudad,
+    direccion: body.data.direccion === undefined ? actual.direccion : body.data.direccion,
+    mapsUrl: body.data.mapsUrl === undefined ? actual.mapsUrl : body.data.mapsUrl,
+    apertura: body.data.apertura === undefined ? actual.apertura : body.data.apertura,
+    // La portada, como el icono, se sube y se quita por su propia ruta.
     favicon: actual.favicon,
+    portada: actual.portada,
   });
   return Response.json({ ok: true });
 });

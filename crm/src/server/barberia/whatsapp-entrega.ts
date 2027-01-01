@@ -24,7 +24,7 @@ export async function entregarPropuestaWhatsapp(org: string, conversationId: str
   try {
     const target = await prepareSend(conversationId, org, true);
     if (target.conversation.channel !== "whatsapp" || !target.conversation.aiEnabled || target.conversation.handoffAt) throw Error("Automatización pausada");
-    const interactive = botonesBarberia(intentId, decryptSecret(claimed.intent.buttonCipher), claimed.intent.summary);
+    const interactive = botonesBarberia(intentId, decryptSecret(claimed.intent.buttonCipher), claimed.intent.summary, claimed.intent.purpose);
     const wamid = await callGraphSend(target.credentials!, { messaging_product: "whatsapp", ...target.destinatario, type: "interactive", interactive });
     await getDb().transaction(async tx => {
       await lockNegocio(tx, actorDelCanal(org, conversationId), true);

@@ -1,5 +1,7 @@
 import { entradaWhatsappBarberia } from "@/server/barberia/whatsapp";
 import { agenteHabilitado } from "@/server/barberia/agente";
+import { entradaConfirmacion } from "@/server/barberia/confirmacion";
+import { leerBotonConfirmacion } from "@/lib/barberia-confirmacion";
 import { and, eq, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
@@ -7,6 +9,7 @@ import { scoped } from "@/lib/db/tenant";
 import { normalizeMx } from "@/lib/meta/client";
 import { publish } from "@/server/events/bus";
 import { getCredentialsByPhoneNumberId } from "@/server/whatsapp/credentials";
+import { tieneModulo } from "@/server/planes/modulos";
 import { ensureAssetAvailable } from "@/server/whatsapp/media";
 import type { Channel } from "@/lib/channels";
 import type {
@@ -28,6 +31,7 @@ import { registrarAnuncioDeOrigen } from "@/server/attribution/store";
 import { onLeadActivity } from "@/server/inbox/lead-activity";
 import { despachoActivo } from "@/server/brains/config";
 import { despacharAlCerebro } from "@/server/dispatch/encolar";
+import { reanudarIaSiToca } from "./pausa-ia";
 import {
   aCitaDto,
   citaDelWebhook,
@@ -283,6 +287,9 @@ export async function processMessagesValue(value: WebhookValue, verified = false
   }
 
   const organizationId = credentials.organizationId;
+  // Parte 4 — Sin bandeja de WhatsApp en el plan, el evento se descarta: no
+  // se guarda ni se reintenta.
+  if (!(await tieneModulo(organizationId, "bandeja"))) return;
 
   for (const msg of value.messages ?? []) {
     if (!SUPPORTED_TYPES.has(msg.type) && !BUTTON_REPLY_TYPES.has(msg.type)) {
@@ -302,6 +309,13 @@ export async function processMessagesValue(value: WebhookValue, verified = false
       console.warn(
         `[webhook] mensaje ${msg.id} sin identidad utilizable (sin from ni from_user_id): descartado`
       );
+      continue;
+    }
+    // Parte 5 — «Confirmo» / «Necesito cambiar» del pedido de confirmación:
+    // los contesta el CRM, con o sin IA. Solo con el webhook firmado.
+    const confirmacion = verified && msg.type === "button" ? leerBotonConfirmacion(msg.button?.payload) : null;
+    if (confirmacion) {
+      await entradaConfirmacion(organizationId, resolved, msg, confirmacion);
       continue;
     }
     if (verified && agenteHabilitado() && (msg.type === "text" || BUTTON_REPLY_TYPES.has(msg.type))) {
@@ -345,6 +359,8 @@ export async function processEchoesValue(value: WebhookValue): Promise<void> {
     );
     return;
   }
+
+  if (!(await tieneModulo(credentials.organizationId, "bandeja"))) return;
 
   // Meta documenta `message_echoes`; parser tolerante a `messages` (R1).
   const echoes = value.message_echoes ?? value.messages ?? [];
@@ -569,6 +585,8 @@ export async function ingestInboundMessage(input: {
 
   // 036 — Quien contesta es el cerebro conectado; sin él, una persona. El
   // 025: `message.id` es lo que el despacho le debe al cerebro.
+  // 6B: una pausa automática vieja se levanta antes de despachar.
+  await reanudarIaSiToca(organizationId, conversation.id).catch(err => console.warn("[ia] no se pudo revisar la vuelta de la IA:", err instanceof Error ? err.message : err));
   if (despachoActivo()) await despacharAlCerebro(conversation.id, organizationId, message.id);
 }
 

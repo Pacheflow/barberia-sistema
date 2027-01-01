@@ -6,7 +6,7 @@ import { MessageCircle, Search } from "lucide-react";
 import { ATAJOS, esAyuda, esBarraDeComandos, esCampoDeTexto } from "@/lib/atajos";
 import { urlDeConversacion } from "@/lib/avisos-sistema";
 import { ajustesDe, appNavGroups, type NavItem } from "@/lib/nav";
-import { puede } from "@/lib/auth/permisos";
+import { permitido } from "@/lib/planes/modulos";
 import { matchesQuery } from "@/lib/search";
 import { cn } from "@/lib/utils";
 import { abrirConversacionDeAviso } from "./avisos-de-mensajes";
@@ -28,7 +28,7 @@ type Resultado =
 
 const MAX_CONVERSACIONES = 8;
 
-export function AtajosGlobales({ agenda, role }: { agenda: boolean; role: string }) {
+export function AtajosGlobales({ agenda, role, modulos }: { agenda: boolean; role: string; modulos: readonly string[] }) {
   const [abierto, setAbierto] = useState<"barra" | "ayuda" | null>(null);
 
   useEffect(() => {
@@ -48,7 +48,7 @@ export function AtajosGlobales({ agenda, role }: { agenda: boolean; role: string
   }, []);
 
   if (abierto === "barra") {
-    return <BarraDeComandos agenda={agenda} role={role} onClose={() => setAbierto(null)} />;
+    return <BarraDeComandos agenda={agenda} role={role} modulos={modulos} onClose={() => setAbierto(null)} />;
   }
   if (abierto === "ayuda") return <AyudaAtajos onClose={() => setAbierto(null)} />;
   return null;
@@ -70,10 +70,12 @@ function Velo({ onClose, children }: { onClose: () => void; children: React.Reac
 function BarraDeComandos({
   agenda,
   role,
+  modulos,
   onClose,
 }: {
   agenda: boolean;
   role: string;
+  modulos: readonly string[];
   onClose: () => void;
 }) {
   const router = useRouter();
@@ -84,7 +86,7 @@ function BarraDeComandos({
 
   useEffect(() => {
     // Parte 3 — sin acceso a WhatsApp, no se buscan conversaciones.
-    if (!puede(role, "whatsapp")) return;
+    if (!permitido(role, "whatsapp", modulos)) return;
     let vivo = true;
     void fetch("/api/conversations")
       .then((r) => (r.ok ? r.json() : null))
@@ -95,10 +97,10 @@ function BarraDeComandos({
     return () => {
       vivo = false;
     };
-  }, [role]);
+  }, [role, modulos]);
 
   const resultados = useMemo<Resultado[]>(() => {
-    const pantallas = [...appNavGroups({ agenda, role }).flatMap((g) => g.items), ajustesDe(role)]
+    const pantallas = [...appNavGroups({ agenda, role, modulos }).flatMap((g) => g.items), ajustesDe(role)]
       .filter((item) => matchesQuery(q, { text: [item.label] }))
       .map((item) => ({ clase: "pantalla" as const, item }));
     const convs = conversaciones
@@ -106,7 +108,7 @@ function BarraDeComandos({
       .slice(0, MAX_CONVERSACIONES)
       .map((conv) => ({ clase: "conversacion" as const, conv }));
     return [...pantallas, ...convs];
-  }, [q, conversaciones, agenda, role]);
+  }, [q, conversaciones, agenda, role, modulos]);
 
   useEffect(() => setActivo(0), [q]);
   useEffect(() => {

@@ -1,8 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { apiError } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { serializeBotProfile, type BotLlm } from "@/server/bot/profile";
+import { modoBarberia } from "@/server/barberia/menu-whatsapp";
 import { resolveAiProvider } from "@/lib/ai/provider";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +23,7 @@ export async function GET(req: Request) {
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
 
   const db = getDb();
   const profiles = await db
@@ -44,5 +47,5 @@ export async function GET(req: Request) {
   const ia = await resolveAiProvider(organizationId);
   const llm: BotLlm = ia.ok && ia.provider.model ? { path: "/api/bot/llm", model: ia.provider.model } : null;
 
-  return Response.json(serializeBotProfile(profile, kb, llm));
+  return Response.json(serializeBotProfile(profile, kb, llm, await modoBarberia(organizationId)));
 }

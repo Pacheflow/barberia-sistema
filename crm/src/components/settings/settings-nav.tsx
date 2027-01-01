@@ -17,11 +17,17 @@ import { settingsSections } from "@/lib/nav";
  */
 export function SettingsNav({
   barberia = false,
+  role,
+  modulos,
+  superadmin = false,
 }: {
   barberia?: boolean;
+  role: string;
+  modulos: readonly string[];
+  superadmin?: boolean;
 }) {
   const pathname = usePathname();
-  const sections = settingsSections({ barberia });
+  const sections = settingsSections({ barberia, role, modulos, superadmin });
   return (
     <nav
       aria-label="Ajustes"
@@ -44,7 +50,7 @@ export function SettingsNav({
                   "block shrink-0 whitespace-nowrap rounded-sm px-3 py-2 text-[13.5px] font-semibold transition-colors",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-brand-tint text-brand-text"
+                    ? "ajustes-activo bg-brand-tint text-brand-text"
                     : "text-text-2 hover:bg-accent hover:text-foreground"
                 )}
               >

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { apiError, parseBody } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { moverEtapaPorElCerebro } from "@/server/bot/stage";
 import { publish } from "@/server/events/bus";
@@ -29,6 +30,7 @@ export async function POST(req: Request) {
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
 
   const body = await parseBody(req, bodySchema);
   if (!body.ok) return body.response;

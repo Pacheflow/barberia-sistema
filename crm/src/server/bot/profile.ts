@@ -24,7 +24,21 @@ type KbEntry = typeof schema.kbEntry.$inferSelect;
  */
 export type BotLlm = { path: string; model: string } | null;
 
-export function serializeBotProfile(profile: AgentProfile, kb: KbEntry[], llm: BotLlm = null) {
+/**
+ * Parte 5 — Qué hace la IA con la agenda de la barbería, según el plan:
+ * - `agenda`: agenda dentro del chat (Profesional en adelante, `barberia_agenda_v1`).
+ * - `menu`: manda a la página de reservas con el menú de dos mensajes (Medio, `barberia_menu_v1`).
+ * - `null`: sin agenda de barbería en esta instalación.
+ */
+export type BarberiaModo = "agenda" | "menu" | null;
+
+export function capacidadesBarberia(modo: BarberiaModo) {
+  if (modo === "agenda") return { capabilities: ["barberia_agenda_v1"], barberiaContractVersion: 1 };
+  if (modo === "menu") return { capabilities: ["barberia_menu_v1"], barberiaContractVersion: 1 };
+  return {};
+}
+
+export function serializeBotProfile(profile: AgentProfile, kb: KbEntry[], llm: BotLlm = null, barberia: BarberiaModo = null) {
   return {
     profile: {
       name: profile.name,
@@ -37,7 +51,7 @@ export function serializeBotProfile(profile: AgentProfile, kb: KbEntry[], llm: B
     },
     kb: renderKb(kb),
     resources: [] as { label: string; url: string }[],
-    ...(process.env.BARBERIA_AGENT==="on"&&process.env.BARBERIA_CATALOGO==="on"?{capabilities:["barberia_agenda_v1"],barberiaContractVersion:1}:{}),
+    ...capacidadesBarberia(barberia),
     llm,
   };
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ChevronLeft, PanelRight } from "lucide-react";
@@ -391,11 +392,15 @@ export function InboxClient({
   const patchConversation = useCallback(
     async (patch: { aiEnabled?: boolean; reactivate?: boolean }) => {
       if (!selectedIdRef.current) return;
-      await fetch(`/api/conversations/${selectedIdRef.current}`, {
+      const res = await fetch(`/api/conversations/${selectedIdRef.current}`, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(patch),
       }).catch(() => null);
+      // Fase 6 — El resultado se avisa: antes un fallo pasaba en silencio.
+      if (!res?.ok) avisar.error("No se pudo cambiar la IA en esta conversación. Probá de nuevo.");
+      else if (patch.reactivate) avisar("La IA vuelve a responder en esta conversación");
+      else if (patch.aiEnabled !== undefined) avisar(patch.aiEnabled ? "IA encendida en esta conversación" : "IA en pausa en esta conversación");
       void refetchConversations();
     },
     [refetchConversations]

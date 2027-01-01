@@ -12,10 +12,11 @@ import {
 import { agendaEnabled } from "@/server/agenda/flag";
 import { leerConfigDespacho, urlSaludCerebro } from "@/server/brains/config";
 import { getBrainHealth } from "@/server/bot/status";
+import { OPCIONES_VUELTA } from "@/server/inbox/pausa-ia";
 
 export const dynamic = "force-dynamic";
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   const db = getDb();
   const rows = await db
     .select()
@@ -36,6 +37,8 @@ export const GET = withPermiso("config", async (session) => {
       // 034
       role: rolDe(p.role).clave,
       tools: herramientasEfectivas(p.tools),
+      // 6B — Cuándo vuelve sola la IA a una conversación pausada.
+      resumeAfterMinutes: p.resumeAfterMinutes,
     },
     // 034 — Sin la bandera, la pantalla no ofrece agendar ni reprogramar.
     agendaEnabled: agendaEnabled(),
@@ -58,9 +61,14 @@ const putSchema = z.object({
     .array(z.enum(CLAVES_HERRAMIENTA as [ClaveHerramienta, ...ClaveHerramienta[]]))
     .max(CLAVES_HERRAMIENTA.length)
     .optional(),
+  resumeAfterMinutes: z
+    .number()
+    .int()
+    .refine((m) => (OPCIONES_VUELTA as readonly number[]).includes(m), "Elegí una de las opciones")
+    .optional(),
 });
 
-export const PUT = withPermiso("config", async (session, req: Request) => {
+export const PUT = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, putSchema);
   if (!body.ok) return body.response;
 

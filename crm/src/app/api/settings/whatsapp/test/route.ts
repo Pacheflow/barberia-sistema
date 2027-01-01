@@ -10,7 +10,7 @@ const bodySchema = z.object({
 });
 
 /** Prueba de conexión: valida token↔número, NO guarda (FR-040). */
-export const POST = withPermiso("config", async (_session, req: Request) => {
+export const POST = withPermiso("config.whatsapp", async (_session, req: Request) => {
   const body = await parseBody(req, bodySchema);
   if (!body.ok) return body.response;
 

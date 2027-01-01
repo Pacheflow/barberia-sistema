@@ -128,6 +128,17 @@
     /* Densidad de filas de conversación */
     --row-py: 11px;
 
+    /* Brasa · movimiento: un solo juego de tiempos y curvas para todo. */
+    --dur-rapida: 120ms; /* hover, presionado */
+    --dur-media: 200ms; /* aparición, cambio de estado */
+    --dur-lenta: 320ms; /* paneles, modales, cambio de pantalla */
+    --curva: cubic-bezier(0.2, 0.8, 0.2, 1); /* salida suave */
+    --curva-entrada: cubic-bezier(0.4, 0, 1, 1); /* lo que se va */
+    /* La palabra de acento de los títulos (Instrument Serif itálica). */
+    --font-acento: var(--font-serif), Georgia, serif;
+    --seleccion-neutra: var(--riel-activo);
+    --seleccion-neutra-texto: var(--riel-activo-texto);
+
     /* 061 — Diseño de tarjetas (Menta). El marco es el fondo que se ve entre
        las tarjetas; la tarjeta, cada zona (riel, lista, hilo, panel). */
     --marco-1: #f1eee5;
@@ -496,12 +507,17 @@
   }
 }
 
+/* Movimiento reducido: sin desplazamientos, escalas, escalonados ni barridos.
+   Lo que entra lo hace con un fundido corto (≤ 120 ms); ver el bloque
+   «Sistema de movimiento» al final, que reemplaza sus animaciones. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
   }
 }
 
@@ -577,5 +593,862 @@
   .app-escala {
     zoom: var(--escala);
     height: calc(100dvh / var(--escala));
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Brasa (rubro Barbería) — tipografía y detalles que activa el tema.
+   Anton solo tiene peso 400: el peso se fija acá para que ningún
+   `font-semibold` lo engorde con una negrita falsa.
+   ------------------------------------------------------------------------- */
+:root[data-tema="brasa"] :is(h1, h2, .titulo-pagina, .titulo-seccion, .font-display) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .titulo-pagina {
+  font-size: clamp(34px, 2.4vw + 14px, 46px);
+  line-height: 1.02;
+}
+:root[data-tema="brasa"] .titulo-seccion {
+  font-size: 22px;
+  line-height: 1.1;
+}
+/* La palabra de acento del título: «AGENDA de hoy». En Piedra es la misma
+   letra del título, sin cambio de voz. */
+.acento-titulo {
+  font: inherit;
+}
+:root[data-tema="brasa"] .acento-titulo {
+  font-family: var(--font-acento);
+  font-style: italic;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--accent-ink);
+}
+/* Etiquetas pequeñas: Inter 11 px, 600, mayúsculas, tracking 0.12em. */
+:root[data-tema="brasa"] .etiqueta {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] body {
+  letter-spacing: 0;
+  caret-color: var(--accent-ink);
+}
+:root[data-tema="brasa"] ::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+}
+
+/* Selector segmentado: la pastilla de lo elegido se desliza (todas las
+   apariencias). Antes de medirla, el botón elegido pinta su propio fondo. */
+.segmentado-pastilla {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+}
+.segmentado:not([data-pastilla]) .segmentado-activo {
+  background: var(--bg);
+  box-shadow: 0 0 0 1px var(--border), var(--shadow-sm);
+}
+.segmentado:not([data-pastilla]) .segmentado-activo-acento {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+.segmentado-pastilla-acento {
+  background: var(--accent);
+  box-shadow: none;
+}
+.segmentado-activo-acento {
+  color: var(--accent-fg);
+}
+
+/* Enlaces de texto: el subrayado crece de izquierda a derecha. */
+.enlace {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0% 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size var(--dur-media) var(--curva);
+}
+.enlace:hover,
+.enlace:focus-visible {
+  background-size: 100% 1px;
+}
+
+/* Tarjetas clicables (turnos, clientes, chats, servicios, horarios). */
+.tarjeta-clic {
+  transition:
+    transform var(--dur-media) var(--curva),
+    border-color var(--dur-rapida) var(--curva),
+    background-color var(--dur-rapida) var(--curva),
+    box-shadow var(--dur-media) var(--curva);
+}
+.tarjeta-clic:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+.tarjeta-clic:active {
+  transform: translateY(0) scale(0.995);
+}
+
+/* ---- Brasa: piezas comunes ---------------------------------------------- */
+:root[data-tema="brasa"] :is(.nombre-negocio, .marca-iniciales) {
+  font-family: var(--font-display);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .nombre-negocio {
+  font-size: 17px;
+  line-height: 1.05;
+}
+:root[data-tema="brasa"] .marca-iniciales {
+  border-radius: 12px;
+  font-size: 16px;
+}
+/* Botón primario: brillo del acento que crece al pasar y se apaga al apretar. */
+:root[data-tema="brasa"] .boton-primario {
+  box-shadow: var(--sombra-primario);
+}
+:root[data-tema="brasa"] .boton-primario:hover {
+  background: var(--accent);
+  box-shadow: var(--sombra-primario-hover);
+}
+:root[data-tema="brasa"] .boton-primario:active {
+  box-shadow: var(--sombra-primario);
+}
+/* Secundario / pastilla: el borde pasa a texto 2 y el fondo a superficie 2. */
+:root[data-tema="brasa"] .boton-secundario:hover {
+  border-color: var(--text-2);
+  background: var(--bg-panel);
+}
+/* Selectores segmentados en pastilla; lo elegido, crema o acento. */
+:root[data-tema="brasa"] .segmentado {
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+:root[data-tema="brasa"] :is(.segmentado-opcion, .segmentado-pastilla) {
+  border-radius: 999px;
+}
+:root[data-tema="brasa"] .segmentado-pastilla,
+:root[data-tema="brasa"] .segmentado:not([data-pastilla]) .segmentado-activo {
+  background: var(--seleccion-neutra);
+  box-shadow: none;
+}
+:root[data-tema="brasa"] .segmentado-activo {
+  color: var(--seleccion-neutra-texto);
+}
+:root[data-tema="brasa"] .segmentado-pastilla-acento {
+  background: var(--accent);
+  box-shadow: 0 6px 18px -8px var(--brillo-suave);
+}
+:root[data-tema="brasa"] .segmentado-activo-acento {
+  color: var(--accent-fg);
+}
+/* Tarjetas clicables: un paso más clara y el borde fuerte. */
+:root[data-tema="brasa"] .tarjeta-clic:hover {
+  background-color: var(--row-hover);
+  border-color: var(--border-strong);
+}
+/* Campos: al enfocar, el borde pasa al acento con un anillo suave. */
+:root[data-tema="brasa"] :is(input, textarea, select):focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--brillo-tenue);
+}
+/* Brasa: áreas táctiles — 42 px con mouse, 44 px con el dedo. */
+:root[data-tema="brasa"] :is(.boton:not(.h-8):not(.h-7), .campo) {
+  min-height: 42px;
+}
+:root[data-tema="brasa"] .campo {
+  background: var(--bg);
+}
+/* Sin ícono adentro, el texto respira desde el borde de la pastilla. */
+:root[data-tema="brasa"] .campo:not([class*="pl-"]) {
+  padding-inline: 16px;
+}
+@media (pointer: coarse) {
+  :root[data-tema="brasa"] :is(.boton, .campo) {
+    min-height: 44px;
+  }
+}
+/* Brasa: «En curso» en blanco sobre el acento; su tarjeta, con borde. */
+:root[data-tema="brasa"] .chip-en-curso {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+:root[data-tema="brasa"] .tarjeta-en-curso {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 8px 24px -12px var(--brillo-suave);
+}
+
+/* ---- Brasa: pantallas ---------------------------------------------------- */
+/* Números grandes de indicadores (30–34 px) y horas de listas (18–22 px). */
+:root[data-tema="brasa"] .indicador-valor {
+  font-weight: 400;
+  font-size: clamp(26px, 1.6vw + 12px, 34px);
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .indicador-aviso {
+  color: var(--accent-ink);
+}
+:root[data-tema="brasa"] .hora-grande {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 21px;
+  letter-spacing: 0.01em;
+  width: auto;
+  min-width: 3.4rem;
+}
+/* Barras de «Más pedidos»: con el brillo del acento. */
+:root[data-tema="brasa"] .barra-valor {
+  box-shadow: 0 0 12px var(--brillo-suave);
+}
+/* Agenda: la grilla sobre el carbón, columnas en Anton y la línea de «ahora»
+   en el brillo, por detrás de las tarjetas. */
+:root[data-tema="brasa"] .grilla-agenda,
+:root[data-tema="brasa"] .grilla-agenda .bg-background {
+  background-color: var(--bg-subtle);
+}
+:root[data-tema="brasa"] .grilla-agenda .tarjeta-clic {
+  background-color: var(--bg);
+}
+:root[data-tema="brasa"] .nombre-columna {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .linea-ahora-trazo {
+  border-color: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo-suave);
+}
+:root[data-tema="brasa"] .linea-ahora-punto {
+  background: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo);
+}
+/* Tarjetas de turno por estado (Brasa) y su leve brillo al pasar. */
+:root[data-tema="brasa"] .grilla-agenda .estado-realizada,
+:root[data-tema="brasa"] .grilla-agenda .estado-ausencia {
+  background-color: var(--bg-panel);
+}
+:root[data-tema="brasa"] .grilla-agenda .estado-en_curso {
+  background-color: var(--accent-tint);
+}
+:root[data-tema="brasa"] .estado-sin_confirmar {
+  border-style: dashed;
+  border-color: var(--warning-soft);
+}
+:root[data-tema="brasa"] .estado-confirmada:hover {
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--success-text) 45%, transparent);
+}
+:root[data-tema="brasa"] .estado-sin_confirmar:hover {
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--warning-text) 45%, transparent);
+}
+:root[data-tema="brasa"] .estado-en_curso:hover,
+:root[data-tema="brasa"] .estado-esperando:hover {
+  box-shadow: 0 8px 22px -12px var(--brillo-suave);
+}
+/* Avatares: superficie 2 con iniciales en Anton (los colores de identidad
+   quedan para Piedra). */
+:root[data-tema="brasa"] .avatar-contacto {
+  background: var(--bg-panel);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+:root[data-tema="brasa"] .buscador {
+  background: var(--bg);
+}
+/* Títulos de columna (Bandeja, Configuración): Anton grande. */
+:root[data-tema="brasa"] .titulo-columna {
+  font-size: 34px;
+  line-height: 1;
+}
+:root[data-tema="brasa"] .ajustes-activo {
+  color: var(--text);
+}
+/* Configuración › Barberos y Servicios: nombre en Anton, avatar en el
+   acento, «Activo» en verde e inactivos atenuados. */
+:root[data-tema="brasa"] .avatar-barbero {
+  display: flex;
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+:root[data-tema="brasa"] .nombre-fila {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 19px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+:root[data-tema="brasa"] .estado-activo {
+  border-color: transparent;
+  background: var(--success-tint);
+  color: var(--success-text);
+  font-weight: 600;
+}
+:root[data-tema="brasa"] .fila-inactiva .nombre-fila {
+  color: var(--text-3);
+}
+/* Turnos cortos (≤ 30 min): horario y nombre entran en la tarjeta. */
+:root[data-tema="brasa"] .tarjeta-turno {
+  padding-block: 5px;
+  gap: 0;
+}
+/* «En curso»: la palabra en blanco sobre el fondo de lo seleccionado. */
+:root[data-tema="brasa"] .estado-en_curso .text-brand-text {
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------------------
+   Brasa — Portada: el nombre gigante detrás de la foto (ingreso, reservas y
+   la vista previa de Configuración › Marca). Sin foto queda el degradado.
+   En otros temas, la misma escena con la superficie del tema.
+   ------------------------------------------------------------------------- */
+.portada-escena {
+  background: var(--portada, var(--bg-panel));
+  isolation: isolate;
+}
+.portada-nombre {
+  font-family: var(--font-display, inherit);
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.86;
+  color: var(--text);
+  font-size: clamp(44px, 9vw, 72px);
+  overflow-wrap: anywhere;
+  z-index: 0;
+}
+/* La foto va por delante del nombre y se funde hacia arriba: las letras se
+   leen enteras arriba y pasan por detrás de la persona o el local. */
+.portada-foto {
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 42%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 42%);
+}
+.escena-ingreso > :not(.portada-nombre):not(.portada-foto) {
+  z-index: 2;
+}
+.portada-nombre-ingreso {
+  font-size: clamp(72px, 16vw, 150px);
+}
+@media (min-width: 1024px) {
+  .portada-nombre-ingreso {
+    font-size: clamp(120px, 14.5vw, 212px);
+  }
+}
+.portada-foto-ingreso {
+  border-radius: 999px 999px 0 0;
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, #000 45%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.55) 0%, #000 45%);
+}
+/* Línea roja diagonal con brillo: decorativa, cruza la escena. */
+.linea-brasa {
+  display: none;
+}
+:root[data-tema="brasa"] .linea-brasa {
+  display: block;
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 52%;
+  height: 2px;
+  background: var(--brillo);
+  box-shadow: 0 0 12px 1px var(--brillo-suave), 0 0 32px 4px var(--brillo-tenue);
+  transform: rotate(-6deg);
+  transform-origin: center;
+  pointer-events: none;
+}
+:root[data-tema="brasa"] .etiqueta-acento {
+  color: var(--accent-ink);
+}
+
+/* ---------------------------------------------------------------------------
+   Brasa — Página pública de reservas.
+   ------------------------------------------------------------------------- */
+.subtitulo-club {
+  display: none;
+}
+:root[data-tema="brasa"] .subtitulo-club {
+  display: block;
+}
+:root[data-tema="brasa"] .inicial-negocio {
+  display: none;
+}
+:root[data-tema="brasa"] .nombre-negocio-reserva {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+@media (min-width: 1024px) {
+  :root[data-tema="brasa"] .nombre-negocio-reserva {
+    font-size: 26px;
+  }
+}
+:root[data-tema="brasa"] .reservar {
+  background:
+    radial-gradient(48% 46% at 100% 8%, var(--brillo-tenue), transparent 70%) no-repeat,
+    var(--bg-subtle);
+}
+.portada-nombre-reservas {
+  font-size: 132px;
+  line-height: 0.82;
+  white-space: nowrap;
+}
+:root[data-tema="brasa"] .titulo-paso {
+  font-size: 32px;
+  line-height: 1.02;
+}
+@media (min-width: 1024px) {
+  :root[data-tema="brasa"] .titulo-paso {
+    font-size: 26px;
+  }
+}
+:root[data-tema="brasa"] .progreso-lleno {
+  box-shadow: 0 0 10px 0 var(--brillo-suave);
+}
+:root[data-tema="brasa"] .opcion-elegida {
+  background: var(--accent-tint);
+}
+:root[data-tema="brasa"] .nombre-opcion {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+}
+:root[data-tema="brasa"] .avatar-opcion {
+  font-family: var(--font-display);
+  font-weight: 400;
+}
+:root[data-tema="brasa"] :is(.boton-reserva, .reservar .rounded-xl.h-12:not(.boton-hora)) {
+  border-radius: 999px;
+}
+:root[data-tema="brasa"] :is(.dia-elegido, .hora-elegida) {
+  box-shadow: var(--sombra-primario);
+}
+:root[data-tema="brasa"] .numero-dia {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1.1;
+}
+:root[data-tema="brasa"] .dia-sin-lugar .numero-dia {
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] .paso-actual {
+  box-shadow: 0 18px 48px -24px var(--brillo-suave);
+}
+.etiqueta-resumen {
+  font-size: 13px;
+  color: var(--text-3);
+}
+:root[data-tema="brasa"] .etiqueta-resumen {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+:root[data-tema="brasa"] .total-reserva {
+  font-size: 30px;
+  line-height: 1;
+}
+:root[data-tema="brasa"] .barra-reserva {
+  background: color-mix(in srgb, var(--bg-subtle) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+/* Lo elegido manda sobre el hover: borde del acento y su fondo. */
+.opcion-elegida.tarjeta-clic,
+.opcion-elegida.tarjeta-clic:hover {
+  border-color: var(--accent);
+}
+:root[data-tema="brasa"] .opcion-elegida.tarjeta-clic,
+:root[data-tema="brasa"] .opcion-elegida.tarjeta-clic:hover {
+  background-color: var(--accent-tint);
+  border-color: var(--accent);
+}
+/* En la portada corta del celular, la foto apenas asoma detrás del nombre. */
+.portada-foto-reservas {
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.45) 55%, #000 100%);
+}
+
+
+/* ===========================================================================
+   Sistema de movimiento (Brasa · Fase 5). Solo transform y opacity; los
+   rellenos de animación son `backwards` para no dejar un transform puesto
+   (un transform vivo cambiaría dónde se ubican los `position: fixed`).
+   ========================================================================= */
+@keyframes mov-entrar-arriba {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+@keyframes mov-fundido {
+  from { opacity: 0; }
+}
+@keyframes mov-escalar {
+  from { opacity: 0; transform: scale(0.96); }
+}
+@keyframes mov-desde-derecha {
+  from { opacity: 0; transform: translate3d(32px, 0, 0); }
+}
+@keyframes mov-desde-izquierda {
+  from { opacity: 0; transform: translate3d(-32px, 0, 0); }
+}
+@keyframes mov-pop {
+  0% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+@keyframes mov-crecer-x {
+  from { transform: scaleX(0); }
+}
+@keyframes mov-brillo-esqueleto {
+  to { transform: translateX(100%); }
+}
+@keyframes mov-destello {
+  0% { box-shadow: 0 0 0 0 var(--destello, var(--accent)); }
+  35% { box-shadow: 0 0 0 4px var(--destello, var(--accent)); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* Cambio de sección: el contenido nuevo sube 8 px con fundido. */
+.entrada-seccion {
+  animation: mov-entrar-arriba var(--dur-media) var(--curva) backwards;
+}
+
+/* Un `position: fixed` dentro de la sección se ubicaría respecto de ella
+   mientras dura la entrada (el transform crea su bloque contenedor): queda
+   invisible esos 200 ms y aparece con fundido ya en su lugar. */
+.entrada-seccion .fijo-diferido {
+  animation: mov-fundido 160ms var(--dur-media) var(--curva) backwards;
+}
+
+/* Listas: escalonado de 35 ms, solo los primeros 8 (el resto, directo). */
+.lista-escalonada > :nth-child(-n + 8) {
+  animation: mov-entrar-arriba var(--dur-media) var(--curva) backwards;
+}
+.lista-escalonada > :nth-child(2) { animation-delay: 35ms; }
+.lista-escalonada > :nth-child(3) { animation-delay: 70ms; }
+.lista-escalonada > :nth-child(4) { animation-delay: 105ms; }
+.lista-escalonada > :nth-child(5) { animation-delay: 140ms; }
+.lista-escalonada > :nth-child(6) { animation-delay: 175ms; }
+.lista-escalonada > :nth-child(7) { animation-delay: 210ms; }
+.lista-escalonada > :nth-child(8) { animation-delay: 245ms; }
+
+/* Modales y menús: el fondo con fundido, la caja escala 0.96 → 1. */
+.fixed.inset-0.bg-overlay {
+  animation: mov-fundido var(--dur-media) var(--curva) backwards;
+}
+.fixed.inset-0.bg-overlay > :not(.panel-lateral) {
+  animation: mov-escalar var(--dur-media) var(--curva) backwards;
+}
+dialog[open] {
+  animation: mov-escalar var(--dur-media) var(--curva) backwards;
+}
+dialog[open]::backdrop {
+  animation: mov-fundido var(--dur-media) var(--curva) backwards;
+}
+/* Paneles laterales (turno, nueva reserva, bloqueo): entran desde la derecha. */
+.panel-lateral {
+  animation: mov-desde-derecha var(--dur-lenta) var(--curva) backwards;
+}
+
+/* Esqueletos de carga: un brillo que recorre de izquierda a derecha. */
+.esqueleto {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg-panel);
+}
+.esqueleto::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 7%, transparent), transparent);
+  animation: mov-brillo-esqueleto 1.4s var(--curva) infinite;
+}
+
+/* Datos: las barras de «Más pedidos» crecen desde 0. */
+.barra-valor {
+  transform-origin: left center;
+  animation: mov-crecer-x 600ms var(--curva) backwards;
+}
+
+/* Lo que se elige hace un «pop» corto (reservas: servicio, día y hora). */
+.opcion-elegida,
+.hora-elegida,
+.dia-elegido {
+  animation: mov-pop var(--dur-media) var(--curva);
+}
+
+/* Reservas: al pasar de paso, el contenido se desliza según la dirección. */
+.paso-adelante {
+  animation: mov-desde-derecha var(--dur-lenta) var(--curva) backwards;
+}
+.paso-atras {
+  animation: mov-desde-izquierda var(--dur-lenta) var(--curva) backwards;
+}
+/* La barra de progreso se llena animada. */
+.progreso-segmento {
+  position: relative;
+  overflow: hidden;
+}
+.progreso-segmento > span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform var(--dur-lenta) var(--curva);
+}
+.progreso-segmento.progreso-lleno > span {
+  transform: scaleX(1);
+}
+
+/* Un turno que cambia de estado en vivo (SSE) destella con su color. */
+.destello-estado {
+  animation: mov-destello 900ms var(--curva);
+}
+.estado-confirmada.destello-estado { --destello: var(--success-text); }
+.estado-sin_confirmar.destello-estado { --destello: var(--warning-text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .entrada-seccion,
+  .entrada-seccion .fijo-diferido,
+  .lista-escalonada > :nth-child(-n + 8),
+  .fixed.inset-0.bg-overlay,
+  .fixed.inset-0.bg-overlay > :not(.panel-lateral),
+  dialog[open],
+  .panel-lateral,
+  .paso-adelante,
+  .paso-atras {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .esqueleto::after,
+  .barra-valor,
+  .opcion-elegida,
+  .hora-elegida,
+  .dia-elegido,
+  .destello-estado {
+    animation: none !important;
+  }
+  .progreso-segmento > span {
+    transition: none !important;
+  }
+  .tarjeta-clic:hover,
+  .tarjeta-clic:active,
+  .boton-primario:hover,
+  .boton-primario:active {
+    transform: none !important;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Pantalla de carga (Fase 5). ~1,2–1,8 s de coreografía; se va en cuanto la
+   página está lista (ver `pantalla-carga.tsx`).
+   ------------------------------------------------------------------------- */
+@keyframes carga-logo {
+  0% { opacity: 0; transform: scale(0.6) rotate(-10deg); }
+  70% { opacity: 1; transform: scale(1.04) rotate(1deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+@keyframes carga-halo {
+  0% { opacity: 0.55; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+@keyframes carga-barrido {
+  from { transform: translateX(-120%); }
+  to { transform: translateX(120%); }
+}
+@keyframes carga-cruzar {
+  from { transform: rotate(-7deg) scaleX(0); }
+  to { transform: rotate(-7deg) scaleX(1); }
+}
+.pantalla-carga {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  overflow: hidden;
+  background: radial-gradient(58% 46% at 50% 52%, color-mix(in srgb, var(--accent) 20%, var(--bg-subtle)), var(--bg-subtle) 100%);
+  background-color: var(--bg-subtle);
+  color: var(--text);
+  transition:
+    opacity var(--dur-lenta) var(--curva-entrada),
+    transform var(--dur-lenta) var(--curva-entrada);
+}
+.pantalla-carga.saliendo {
+  opacity: 0;
+  transform: scale(1.03);
+  pointer-events: none;
+}
+.carga-logo {
+  position: relative;
+  animation: carga-logo 560ms var(--curva) backwards;
+}
+.carga-logo::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  border: 2px solid var(--accent);
+  box-shadow: 0 0 24px 2px var(--brillo-suave, transparent);
+  opacity: 0;
+  animation: carga-halo 1.2s 560ms var(--curva) infinite;
+}
+.carga-nombre {
+  position: relative;
+  overflow: hidden;
+  max-width: 92vw;
+  padding: 0 0.1em;
+  font-family: var(--font-display, inherit);
+  font-weight: 400;
+  font-size: clamp(48px, 9vw, 104px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-align: center;
+  animation: mov-entrar-carga 520ms 220ms var(--curva) backwards;
+}
+:root:not([data-tema="brasa"]) .carga-nombre {
+  text-transform: none;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-size: clamp(36px, 6vw, 64px);
+}
+@keyframes mov-entrar-carga {
+  from { opacity: 0; transform: translate3d(0, 40px, 0); }
+}
+.carga-nombre::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  mix-blend-mode: overlay;
+  transform: translateX(-120%);
+  animation: carga-barrido 900ms 700ms var(--curva) backwards;
+}
+.carga-subtitulo {
+  font-family: var(--font-acento);
+  font-style: italic;
+  font-size: clamp(22px, 3vw, 30px);
+  line-height: 1;
+  color: var(--accent-ink, var(--accent-text));
+  animation: mov-fundido 400ms 480ms var(--curva) backwards;
+}
+.carga-linea {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  /* El centro de la línea cae bajo el nombre (sube ~7.4vw hasta la mitad). */
+  top: calc(58% + 7.4vw);
+  height: 2px;
+  background: var(--accent);
+  transform-origin: left center;
+  transform: rotate(-7deg);
+  opacity: 0.85;
+  animation: carga-cruzar 700ms 420ms var(--curva) backwards;
+}
+:root[data-tema="brasa"] .carga-linea {
+  background: var(--brillo);
+  box-shadow: 0 0 14px 1px var(--brillo-suave), 0 0 36px 4px var(--brillo-tenue);
+}
+.carga-logo,
+.carga-nombre,
+.carga-subtitulo,
+.carga-barra {
+  z-index: 1;
+}
+.carga-barra {
+  position: relative;
+  margin-top: 18px;
+  width: 180px;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+.carga-barra > span {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: mov-crecer-x 1.5s 300ms var(--curva) backwards;
+}
+:root[data-tema="brasa"] .carga-barra > span {
+  background: var(--brillo);
+  box-shadow: 0 0 10px var(--brillo-suave);
+}
+@media (prefers-reduced-motion: reduce) {
+  .carga-logo,
+  .carga-nombre,
+  .carga-subtitulo,
+  .carga-linea {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .carga-logo::after,
+  .carga-nombre::after,
+  .carga-barra > span {
+    animation: none !important;
+  }
+  .pantalla-carga {
+    transition: opacity 120ms ease-out !important;
+  }
+  .pantalla-carga.saliendo {
+    transform: none;
+  }
+}
+:root .carga-logo .marca-iniciales {
+  width: 88px;
+  height: 88px;
+  border-radius: 20px;
+  font-size: 38px;
+}
+
+/* ---------------------------------------------------------------------------
+   Avisos flotantes (Fase 6): entran desde abajo, se van con fundido.
+   ------------------------------------------------------------------------- */
+@keyframes aviso-entrar {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+}
+.aviso-flotante {
+  animation: aviso-entrar var(--dur-media) var(--curva) backwards;
+  transition: opacity 200ms var(--curva-entrada);
+}
+.aviso-flotante.aviso-saliendo {
+  opacity: 0;
+}
+:root[data-tema="brasa"] .aviso-flotante {
+  background: var(--bg-panel);
+  border-color: var(--border-strong);
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7);
+}
+:root[data-tema="brasa"] .aviso-exito {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 3px 0 0 var(--success-text);
+}
+:root[data-tema="brasa"] .aviso-error {
+  box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.7), inset 3px 0 0 var(--danger-text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-flotante {
+    animation: mov-fundido 120ms ease-out backwards !important;
+  }
+  .aviso-flotante.aviso-saliendo {
+    transition: opacity 120ms ease-out !important;
   }
 }

@@ -96,3 +96,9 @@ async def test_confirmacion_expone_solo_herramientas_para_intencion_existente():
     ctx=NS(llm=NS(complete=complete),agenda_enabled=True,store=NS(pending_barber_usage=AsyncMock(return_value=[])))
     await _tool_loop(ctx,[{'role':'user','content':'Confirmación de canal'}],runtime)
     assert all(names=={'barberia_intents','barberia_execute','barberia_discard','handoff'} for names in seen)
+
+
+async def test_proveedor_que_ignora_tool_choice_puede_saludar_sin_datos():
+    ctx=NS(llm=NS(complete=AsyncMock(return_value=LlmReply('¡Hola! ¿En qué te ayudo?'))),agenda_enabled=True,store=NS(pending_barber_usage=AsyncMock(return_value=[])))
+    runtime=NS(_profile=BusinessProfile(barberia=True),_crm_conv_id='qa',barberia_reply=None)
+    assert await _tool_loop(ctx,[{'role':'user','content':'Hola'}],runtime)=='¡Hola! ¿En qué te ayudo?'

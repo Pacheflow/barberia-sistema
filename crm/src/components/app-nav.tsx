@@ -12,9 +12,9 @@ import type { Branding } from "@/lib/branding";
 import type { Apariencia } from "@/lib/temas";
 import { cn, initials } from "@/lib/utils";
 import { ajustesDe, appNavGroups, isNavActive, rolLegible, type NavItem } from "@/lib/nav";
+import { permitido } from "@/lib/planes/modulos";
 import { signOut } from "@/lib/auth/client";
 import { useEvents } from "@/components/use-events";
-import { puede } from "@/lib/auth/permisos";
 import {
   debeSonar,
   guardarSonido,
@@ -69,6 +69,8 @@ export function AppNav({
   commit,
   agenda = false,
   barberia = false,
+  modulos,
+  finanzasCarga = false,
   kicker = "CRM · WhatsApp",
   open = false,
   onClose,
@@ -92,6 +94,10 @@ export function AppNav({
    */
   agenda?: boolean;
   barberia?: boolean;
+  /** Parte 4 — módulos del plan del negocio (plan × rol). */
+  modulos: readonly string[];
+  /** Parte 6 — Recepción habilitada en Finanzas. */
+  finanzasCarga?: boolean;
   /** Solo aplica por debajo de `lg`: en escritorio el lateral es fijo. */
   open?: boolean;
   onClose?: () => void;
@@ -107,7 +113,7 @@ export function AppNav({
   // bajar la lista entera de la Bandeja para sumar era lo más caro del panel.
   async function refetchUnread(conversationId?: string) {
     // Parte 3 — sin acceso a WhatsApp no hay no leídos que contar.
-    if (!puede(role, "whatsapp")) return null;
+    if (!permitido(role, "whatsapp", modulos)) return null;
     const qs = conversationId ? `?${new URLSearchParams({ conversationId })}` : "";
     const res = await fetch(`/api/conversations/unread${qs}`).catch(() => null);
     if (!res?.ok) return null;
@@ -175,7 +181,7 @@ export function AppNav({
   const version = commit ?? { commit: BUILD_COMMIT, verified: BUILD_COMMIT !== "" };
   // #87 — Qué hay en el menú y en qué grupo lo decide `appNavGroups`; aquí
   // solo se pinta.
-  const groups = appNavGroups({ agenda, barberia, role });
+  const groups = appNavGroups({ agenda, barberia, role, modulos });
 
   function renderItem(item: NavItem) {
     const active = isNavActive(pathname, item.href);
@@ -253,6 +259,8 @@ export function AppNav({
       role,
       apariencia,
       agenda,
+      modulos,
+      finanzasCarga,
       campana,
       version: versionTexto,
       versionTitulo,

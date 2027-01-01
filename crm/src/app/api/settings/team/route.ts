@@ -3,6 +3,7 @@ import { apiError, parseBody, withPermiso } from "@/lib/api";
 import { ROLES, rolesAsignables, type Rol } from "@/lib/auth/permisos";
 import { listarAuditoria } from "@/server/equipo/auditoria";
 import { politicaEquipo } from "@/server/equipo/politica";
+import { tieneModulo } from "@/server/planes/modulos";
 import { crearCuenta, ErrorEquipo, listarEquipo, perfilesParaVincular } from "@/server/equipo/usuarios";
 
 export const dynamic = "force-dynamic";
@@ -13,16 +14,19 @@ export const dynamic = "force-dynamic";
  * registro de auditoría. Dueño y administración (`usuarios`).
  */
 export const GET = withPermiso("usuarios", async (session) => {
-  const [members, profesionales, politica, auditoria] = await Promise.all([
+  const [members, profesionales, politica, auditoria, finanzas] = await Promise.all([
     listarEquipo(session.organizationId),
     perfilesParaVincular(session.organizationId),
     politicaEquipo(session.organizationId),
     listarAuditoria(session.organizationId),
+    // Parte 6 — el interruptor de Recepción en Finanzas solo con el módulo.
+    tieneModulo(session.organizationId, "finanzas_basicas"),
   ]);
   return Response.json({
     members,
     profesionales,
     politica,
+    finanzas,
     auditoria,
     yo: { userId: session.userId, role: session.role },
     rolesAsignables: rolesAsignables(session.role),

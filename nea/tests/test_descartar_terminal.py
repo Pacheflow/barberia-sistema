@@ -9,7 +9,7 @@ async def test_descartar_propuesta_ya_inactiva_solo_lee_su_estado(status):
     runtime=NS(_ctx=NS(crm=crm,agenda_enabled=True),_crm_conv_id='qa',handoff_reason=None)
     result=await execute(runtime,'barberia_discard',{'intentId':'propia'})
     assert result['ok'] and result['alreadyDiscarded']
-    assert 'no se modificó' in runtime.barberia_reply
+    assert runtime.barberia_reply=='Dale, tu turno queda como estaba.'
     crm.barberia_request.assert_awaited_once_with('GET','intents/propia','qa',None)
 
 @pytest.mark.parametrize('status',['confirmed','consumed'])

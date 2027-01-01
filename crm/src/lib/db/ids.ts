@@ -51,6 +51,9 @@ const prefixes = {
   conversationNote: "nota",
   // Parte 3 — registro de auditoría de usuarios
   auditLog: "aud",
+  // Parte 6 — Finanzas básicas.
+  expense: "gx",
+  cashClose: "cja",
 } as const;
 
 export type IdKind = keyof typeof prefixes;

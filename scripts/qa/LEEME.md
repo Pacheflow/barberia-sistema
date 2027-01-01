@@ -29,7 +29,7 @@ Scripts que se usaron en las Partes 1–3 para sembrar datos, medir, capturar pa
 | `e2e/e2e-barberia-gestion-ui.mjs` | E2E de atenciones, cobros e Inicio (10 checks) |
 | `e2e/historial.mjs` | Revisa el historial del cliente |
 
-El e2e de roles está en `crm/scripts/e2e-barberia-roles.mjs`.
+El e2e de roles está en `crm/scripts/e2e-barberia-roles.mjs`; el de la página pública de reservas, en `crm/scripts/e2e-barberia-reservas-web.mjs` (`BASE_URL`, `NEGOCIO`, 10 checks).
 
 ## Uso típico
 

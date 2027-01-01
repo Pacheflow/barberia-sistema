@@ -101,7 +101,7 @@ export function NegocioMarca({
   return (
     <span
       className={cn(
-        "flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-brand text-[14px] font-bold leading-none tracking-tight text-brand-fg",
+        "marca-iniciales flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-brand text-[14px] font-bold leading-none tracking-tight text-brand-fg",
         className
       )}
       aria-hidden

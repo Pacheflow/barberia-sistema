@@ -10,10 +10,12 @@ export async function register(): Promise<void> {
       cleanupOrphanRuns,
       resumeDispatch,
       resumeWebhooks,
+      resumeConfirmaciones,
     } = await import("./instrumentation-node");
     await checkMediaDir();
     await cleanupOrphanRuns();
     resumeDispatch();
     resumeWebhooks();
+    resumeConfirmaciones();
   }
 }

@@ -37,6 +37,8 @@ export type EventHandlers = {
   onNoteDeleted?: (data: { conversationId: string; noteId: string }) => void;
   /** 015 — Algo cambió en la agenda (también cuando agenda la IA). */
   onBookingUpdated?: (data: { bookingId: string }) => void;
+  /** Parte 6 — Se cargó un gasto o se cerró la caja. */
+  onFinanzasUpdated?: () => void;
   /** Se llama tras RECONECTAR (no en la conexión inicial): catch-up con refetch. */
   onReconnect?: () => void;
 };
@@ -112,6 +114,7 @@ function abrirCanal(): { cerrar: () => void } {
     listen(es, "conversation.deleted", (d) => repartir((h) => h.onConversationDeleted?.(d as never)));
     listen(es, "lab.run", (d) => repartir((h) => h.onLabRun?.(d as never)));
     listen(es, "booking.updated", (d) => repartir((h) => h.onBookingUpdated?.(d as never)));
+    listen(es, "finanzas.updated", () => repartir((h) => h.onFinanzasUpdated?.()));
 
     es.onerror = () => {
       if (es !== source) return;

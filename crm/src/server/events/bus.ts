@@ -37,6 +37,8 @@ export type SseEvent =
   | { type: "note.deleted"; data: { conversationId: string; noteId: string } }
   /** 015 — algo cambió en la agenda: la pantalla de Citas se refresca sola. */
   | { type: "booking.updated"; data: { bookingId: string } }
+  /** Parte 6 — un gasto o un cierre de caja nuevo: Finanzas se refresca sola (sin datos). */
+  | { type: "finanzas.updated"; data: Record<string, never> }
   /**
    * Parte 3 — INTERNO, nunca sale al navegador: a esta cuenta le cambiaron
    * el rol o el acceso. El SSE de esa persona se cierra; al reconectar, el

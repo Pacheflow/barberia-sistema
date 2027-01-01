@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 const WARN_CHARS = 24_000;
 
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   const db = getDb();
   const entries = await db
     .select()

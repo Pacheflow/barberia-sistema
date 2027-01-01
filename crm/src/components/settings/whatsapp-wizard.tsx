@@ -14,6 +14,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { EntregasCard } from "./entregas-card";
+import { ConfirmacionCard } from "./confirmacion-card";
 
 type Connection = {
   wabaId: string;
@@ -134,6 +135,9 @@ export function WhatsappWizard() {
           }
         />
       )}
+
+      {/* Parte 5 — Se vuelve a montar al conectar: ahí se pide la plantilla. */}
+      <ConfirmacionCard key={`${connection?.phoneNumberId ?? "sin"}-${connection?.status ?? ""}`} />
 
       {/* 047 — Lo que llegó y no pudo entrar a la bandeja. */}
       {connection && <EntregasCard />}

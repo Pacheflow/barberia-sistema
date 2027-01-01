@@ -9,7 +9,7 @@ import { RunConflictError, startRun } from "@/server/lab/runner";
 export const dynamic = "force-dynamic";
 
 /** Historial de corridas con delta de score vs la anterior (FR-033). */
-export const GET = withPermiso("config", async (session) => {
+export const GET = withPermiso("config.ia", async (session) => {
   const db = getDb();
   const runs = await db
     .select()
@@ -43,7 +43,7 @@ export const GET = withPermiso("config", async (session) => {
   });
 });
 
-export const POST = withPermiso("config", async (session) => {
+export const POST = withPermiso("config.ia", async (session) => {
   // 036 — El Laboratorio prueba al cerebro conectado: sin él no hay a quién.
   if (!leerConfigDespacho().active) {
     return apiError(

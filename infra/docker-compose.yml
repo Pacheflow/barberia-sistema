@@ -49,6 +49,7 @@ services:
       # El proveedor de IA se configura en Configuración → IA; esto es el respaldo.
       OPENROUTER_API_TOKEN: ${OPENROUTER_API_TOKEN:-}
       BARBERIA_CATALOGO: "on"
+      SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
       BARBERIA_AGENT: "on"
       BARBERIA_SIMULATOR: "off"
       BARBERIA_META_SIMULATOR: "off"
@@ -71,7 +72,7 @@ services:
       context: ../nea
       dockerfile: Dockerfile
       args:
-        NEA_VERSION: ${NEA_VERSION:-0.3.0}
+        NEA_VERSION: ${NEA_VERSION:-1.0.0}
         SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     environment:
       CRM_BASE_URL: http://crm:3000

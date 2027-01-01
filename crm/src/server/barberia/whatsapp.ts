@@ -2,7 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { newId } from "@/lib/db/ids";
-import { leerBotonBarberia } from "@/lib/barberia-whatsapp";
+import { leerBotonBarberia, leerBotonMenu } from "@/lib/barberia-whatsapp";
 import { getOrCreateContactByIdentity, type ResolvedIdentity } from "@/server/inbox/identity";
 import { getOrCreateConversation, serializeMessage } from "@/server/inbox/ingest";
 import { encolarDespacho } from "@/server/dispatch/outbox";
@@ -10,6 +10,7 @@ import { iniciarWorker, programarTanda } from "@/server/dispatch/worker";
 import { despachoActivo } from "@/server/brains/config";
 import { publish } from "@/server/events/bus";
 import { actorDelCanal, lockNegocio, hash } from "./reservas";
+import { responderMenu } from "./menu-whatsapp";
 import type { WebhookMessage } from "@/server/inbox/webhook";
 
 /** Solo se llama desde el procesador del sobre cifrado y firmado, nunca desde bot/LLM. */
@@ -17,6 +18,9 @@ export async function entradaWhatsappBarberia(org: string, identity: ResolvedIde
   const resolved = await getOrCreateContactByIdentity(org, identity);
   const conv = await getOrCreateConversation(org, resolved.contact.id, { channel: "whatsapp" });
   const time = new Date(Number(msg.timestamp) * 1000);
+  // Parte 5 — «Mis reservas» / «Hablar con alguien» del menú de Medio: los
+  // contesta el CRM, no la IA.
+  const menu = msg.type === "interactive" && msg.interactive?.type === "button_reply" ? leerBotonMenu(msg.interactive.button_reply?.id) : null;
   if (!Number.isFinite(+time) || +time > Date.now() + 60000) throw Error("Fecha Meta inválida");
   const result = await getDb().transaction(async tx => {
     await lockNegocio(tx, actorDelCanal(org, conv.id), true);
@@ -72,12 +76,13 @@ export async function entradaWhatsappBarberia(org: string, identity: ResolvedIde
     // Botón inválido: conservarlo en bandeja, sin presentarlo a Nea como una
     // confirmación ni permitir que el rótulo autorice otra operación.
     const invalidButton = Boolean(reply && !valid && !repeated);
-    if (verified && fresh.aiEnabled && !fresh.handoffAt && profile?.enabled && despachoActivo() && !repeated && !invalidButton) wake = (await encolarDespacho({ organizationId: org, conversationId: conv.id, messageIds: [id] }, tx)).notBefore;
-    return { message: message!, wake };
+    if (verified && fresh.aiEnabled && !fresh.handoffAt && profile?.enabled && despachoActivo() && !repeated && !invalidButton && !menu) wake = (await encolarDespacho({ organizationId: org, conversationId: conv.id, messageIds: [id] }, tx)).notBefore;
+    return { message: message!, wake, menu: verified && fresh.aiEnabled && !fresh.handoffAt ? menu : null };
   });
   if (result) {
     publish(org, { type: "message.new", data: { conversationId: conv.id, message: serializeMessage(result.message) } });
     publish(org, { type: "conversation.updated", data: { conversation: { id: conv.id } } });
     if (result.wake) { iniciarWorker(); programarTanda(result.wake); }
+    if (result.menu) await responderMenu(org, conv.id, result.menu).catch(e => console.warn(`[barberia] respuesta del menú sin enviar (${result.menu}): ${e instanceof Error ? e.message : "error"}`));
   }
 }

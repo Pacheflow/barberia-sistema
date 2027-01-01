@@ -28,3 +28,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Copias de seguridad del servidor (datos de clientes: nunca al repo)
+infra/servidor/respaldos/

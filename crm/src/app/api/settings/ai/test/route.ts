@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
  * si el proveedor la acepta y estaba pausada, vuelve a `active` — el camino
  * de «recargué saldo» sin pegar la misma llave otra vez.
  */
-export const POST = withPermiso("config", async (session, req: Request) => {
+export const POST = withPermiso("config.ia", async (session, req: Request) => {
   const body = await parseBody(req, aiProbeSchema);
   if (!body.ok) return body.response;
 

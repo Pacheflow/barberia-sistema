@@ -14,7 +14,7 @@ const patchSchema = z.object({
   content: z.string().trim().min(1).max(8000).optional(),
 });
 
-export const PATCH = withPermiso("config", async (session, req: Request, ctx: Params) => {
+export const PATCH = withPermiso("config.ia", async (session, req: Request, ctx: Params) => {
   const { id } = await ctx.params;
   const body = await parseBody(req, patchSchema);
   if (!body.ok) return body.response;
@@ -35,7 +35,7 @@ export const PATCH = withPermiso("config", async (session, req: Request, ctx: Pa
   return Response.json({ entry: updated[0] });
 });
 
-export const DELETE = withPermiso("config", async (session, _req: Request, ctx: Params) => {
+export const DELETE = withPermiso("config.ia", async (session, _req: Request, ctx: Params) => {
   const { id } = await ctx.params;
   const db = getDb();
   const deleted = await db

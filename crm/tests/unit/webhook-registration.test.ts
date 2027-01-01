@@ -148,6 +148,21 @@ describe("registro automático del webhook en Meta", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it("si la app de Meta no tiene su webhook con «messages», explica qué hacer en el panel de Meta", async () => {
+    sinOverride();
+    respond({ success: true });
+    metaError(
+      400,
+      100,
+      "(#100) Before override the current callback uri, your app must be subscribed to receive messages for WhatsApp Business Account"
+    );
+    const res = await registerWebhookForNumber(opts);
+    expect(res).toMatchObject({ ok: false, code: "meta_error" });
+    expect(!res.ok && res.message).toContain("suscribí el campo «messages»");
+    expect(!res.ok && res.message).not.toContain("Before override");
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
   it("no da por bueno un override que Meta no confirma", async () => {
     sinOverride();
     respond({ success: true });

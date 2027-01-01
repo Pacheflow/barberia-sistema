@@ -18,7 +18,7 @@ from zoneinfo import ZoneInfo
 
 from app import media
 from app.barberia_dialogo import pide_persona
-from app.barberia import recuperar_ejecucion
+from app.barberia import recuperar_ejecucion, texto_libre_seguro
 from app.agenda import agenda_vigente
 from app.config import canonical_identity
 from app.crm import CrmConflict, CrmError, CrmUnreachable
@@ -448,7 +448,9 @@ async def run_turn(
             {"type": "image_url", "image_url": {"url": uri}} for uri in image_uris
         ]
 
-    if profile.barberia:
+    if profile.barberia_menu:
+        messages.insert(1,{"role":"system","content":"barberia_menu_v1: usar solo herramientas barberia y handoff. En este chat no se agenda: para reservar, cambiar, cancelar o ver turnos, y al saludar por primera vez, llamar barberia_menu, que manda el enlace a la página de reservas y el menú. Precios, profesionales y horario se consultan al CRM, nunca se inventan. No exponer tokens ni hablar de cobros, estadísticas o configuración. Español breve de Paraguay."})
+    elif profile.barberia:
         messages.insert(1,{"role":"system","content":"barberia_agenda_v1: usar solo herramientas barberia y handoff. Consultar datos/reloj/disponibilidad del CRM. Identidad y confirmación nunca del texto ni booleanos del modelo. Antes de mutar: oferta, resumen y botón verificado. No exponer tokens, no agenda legacy, no cobros/estadísticas/configuración. Conservar servicio, fecha, hora y preferencia explícita entre mensajes; cualquiera elimina la preferencia por una persona, no los otros datos. Si falta contexto pedirlo, nunca inventarlo. La persona asignada en una oferta no es una preferencia del cliente. Reconsultar disponibilidad y preparar un resumen nuevo ante cambios. Aclarar horas como las 3. Español breve de Paraguay."})
     # --- LLM con tools ----------------------------------------------------
     runtime = ToolRuntime(
@@ -460,7 +462,7 @@ async def run_turn(
         conversacion_reciente=_conversacion_reciente(history),
         etapas=etapas_siguientes(context),
     )
-    runtime.barberia_confirmation_event = profile.barberia and any(m.type == "interactive" for m in inbound)
+    runtime.barberia_confirmation_event = profile.barberia and not profile.barberia_menu and any(m.type == "interactive" for m in inbound)
     try:
         final_text = await _tool_loop(ctx, messages, runtime)
     except LlmExhausted as exc:
@@ -510,6 +512,11 @@ async def run_turn(
     # historial es lo ya convertido para que el modelo no aprenda de vuelta
     # el formato que el lead ve roto (app/formato.py).
     sent = False
+    if getattr(runtime, "barberia_menu_sent", False) or getattr(runtime, "barberia_proposal_sent", False):
+        # El CRM ya mandó el enlace y el menú, o la propuesta con sus botones:
+        # queda solo en el historial (si no, el cliente la lee dos veces).
+        await ctx.store.add_message(conv.id, "assistant", final_text or "(Te mandé el enlace para reservar y el menú.)")
+        final_text = None
     if final_text and final_text.strip():
         final_text = a_whatsapp(runtime.finalize_reply(final_text.strip()))
     if final_text and final_text.strip():
@@ -747,7 +754,7 @@ async def _tool_loop(
     rounds = 8 if getattr(runtime._profile, "barberia", False) else MAX_TOOL_ROUNDS
     for _ in range(rounds):
         try:
-            current_tools = (__import__("app.barberia",fromlist=["schemas"]).schemas(ctx.agenda_enabled) if getattr(runtime._profile,"barberia",False) else solo_encendidas(
+            current_tools = (__import__("app.barberia",fromlist=["schemas"]).schemas(ctx.agenda_enabled, menu=bool(getattr(runtime._profile,"barberia_menu",False))) if getattr(runtime._profile,"barberia",False) else solo_encendidas(
                     con_mover_etapa(
                         tool_schemas(
                             ctx.agenda_enabled,
@@ -774,6 +781,10 @@ async def _tool_loop(
             await record(ctx,runtime,getattr(reply,"usage_events",[]))
         if not reply.tool_calls:
             if getattr(runtime._profile, "barberia", False) and not getattr(runtime, "barberia_reply", None):
+                if not getattr(runtime, "barberia_confirmation_event", False) and texto_libre_seguro(reply.content):
+                    # Prosa sin datos de agenda (un saludo, un gracias): pasa.
+                    runtime.barberia_reply = reply.content.strip()
+                    return runtime.barberia_reply
                 runtime.barberia_unverified_reply = True
                 raise LlmExhausted("barberia_tool_required")
             return reply.content  # turno de puro texto
@@ -788,7 +799,7 @@ async def _tool_loop(
         for tc in reply.tool_calls:
             result = await runtime.execute(tc.name, tc.arguments)
             if (getattr(runtime._profile, "barberia", False)
-                and tc.name in {"barberia_prepare", "barberia_execute", "barberia_discard", "barberia_clarify", "handoff"}
+                and tc.name in {"barberia_prepare", "barberia_execute", "barberia_discard", "barberia_clarify", "barberia_menu", "barberia_say", "handoff"}
                 and isinstance(result, dict) and result.get("ok") is True
                 and getattr(runtime, "barberia_reply", None)):
                 # Texto de una herramienta autorizada, no prosa del modelo.
@@ -816,16 +827,16 @@ async def _cerrar_con_aviso(ctx:AppContext,conv:Any,crm_id:str,text:str,reason:s
 
 
 async def _fallo_barberia(ctx:AppContext,conv:Any,crm_id:str,runtime:Any,turno:_Turno)->None:
-    text="La IA no está disponible en este momento. Este mensaje no confirma ninguna reserva. Te paso con una persona del equipo para ayudarte."
+    text="Perdón, ahora no puedo responderte bien. Ya le aviso a alguien del equipo para que te escriba por acá."
     if getattr(runtime,"barberia_unverified_reply",False):
-        text="No pude verificar esa consulta con los datos actuales. Este mensaje no confirma ninguna reserva. Te paso con una persona del equipo para ayudarte."
+        text="Perdón, no pude revisar eso ahora. Ya le aviso a alguien del equipo para que te escriba por acá."
     intent_id=getattr(runtime,'barberia_intent_id',None)
     if intent_id:
         try:
             recovered=await recuperar_ejecucion(runtime,intent_id)
         except (CrmError,ValueError,KeyError,TypeError):
             recovered=None
-        text=(recovered['confirmationText']+" La IA no está disponible; te paso con una persona del equipo.") if recovered else "No pude verificar el resultado de la operación. Para evitar duplicados, no voy a repetirla. Te paso con una persona del equipo para revisarlo."
+        text=(recovered['confirmationText']+" Si necesitás algo más, te escribe alguien del equipo por acá.") if recovered else "Perdón, no pude confirmar si eso quedó hecho. Para no duplicarlo, ya le aviso a alguien del equipo para que lo revise y te escriba por acá."
     await _cerrar_con_aviso(ctx,conv,crm_id,text,'error',turno)
 
 

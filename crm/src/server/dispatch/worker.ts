@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { leerConfigDespacho } from "@/server/brains/config";
+import { tieneModulo } from "@/server/planes/modulos";
 import {
   construirEvento,
   entregar,
@@ -156,6 +157,13 @@ async function procesar(fila: FilaDespacho): Promise<void> {
     // Quedó de antes de que se quitara o se rompiera la configuración: ya no
     // hay a quién entregarlo, y el agente incluido vuelve a ser quien manda.
     await descartarDespacho(fila, "el despacho ya no está configurado");
+    return;
+  }
+
+  // Parte 4 — Si el plan del negocio ya no trae WhatsApp con IA, el worker
+  // no le entrega nada al cerebro.
+  if (!(await tieneModulo(fila.organizationId, "whatsapp_ia"))) {
+    await descartarDespacho(fila, "el plan del negocio no incluye WhatsApp con IA");
     return;
   }
 

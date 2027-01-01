@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ImageUp, Trash2 } from "lucide-react";
@@ -54,6 +55,7 @@ export function FaviconCard({ branding }: { branding: Branding }) {
     }
     const data = (await res.json()) as { favicon: Branding["favicon"] };
     setActual(data.favicon);
+    avisar("Logo actualizado");
     setRev((v) => v + 1);
     router.refresh(); // el layout raíz vuelve a emitir el <link rel="icon">
   }
@@ -70,6 +72,7 @@ export function FaviconCard({ branding }: { branding: Branding }) {
       return;
     }
     setActual(null);
+    avisar("Logo quitado: vuelve el generado con tu marca");
     setRev((v) => v + 1);
     router.refresh();
   }

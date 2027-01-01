@@ -9,13 +9,15 @@ import { contraste, TEMAS } from "@/lib/temas";
  * Laboratorio, Agente, Resultados) no se ofrece, aunque su código sigue.
  */
 describe("Piedra: navegación del modo agendamiento", () => {
-  it("quien configura ve las cuatro entradas en orden y Configuración abajo", () => {
+  it("quien configura ve sus entradas en orden y Configuración abajo", () => {
     const { principales, ajustes } = agendaNav({ agenda: true, role: "owner" });
     expect(principales.map((i) => [i.label, i.href])).toEqual([
       ["Inicio", "/"],
       ["Agenda", "/bookings"],
       ["Clientes", "/contacts"],
       ["WhatsApp", "/inbox"],
+      // Parte 6 — sin `modulos` cuenta solo el rol (con plan, ver finanzas.test.ts).
+      ["Finanzas", "/finanzas"],
     ]);
     expect(ajustes).toMatchObject({ label: "Configuración", href: "/settings" });
     expect(principales.find((i) => i.href === "/inbox")?.badge).toBe(true);

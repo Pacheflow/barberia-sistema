@@ -25,6 +25,11 @@ export const envSchema = z.object({
     try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password && u.pathname === "/" && !u.search && !u.hash; }
     catch { return false; }
   }, "Usa un origen HTTPS sin credenciales, ruta, query ni fragmento").optional(),
+  // Origen público SOLO de la página de reservas (por defecto, APP_BASE_URL).
+  RESERVAS_BASE_URL: z.string().url().refine(value => {
+    try { const u = new URL(value); return u.protocol === "https:" && !u.username && !u.password && u.pathname === "/" && !u.search && !u.hash; }
+    catch { return false; }
+  }, "Usa un origen HTTPS sin credenciales, ruta, query ni fragmento").optional(),
   META_GRAPH_API_VERSION: z.string().default("v25.0"),
   META_GRAPH_BASE_URL: z.string().url().default("https://graph.facebook.com"),
   OPENROUTER_API_TOKEN: z.string().optional(),
@@ -65,6 +70,9 @@ export const envSchema = z.object({
   MEDIA_BUCKET_REGION: z.string().default("auto"),
   MEDIA_BUCKET_KEY_ID: z.string().optional(),
   MEDIA_BUCKET_SECRET: z.string().optional(),
+  // Parte 4: correos (separados por coma) que ven la pantalla Plataforma
+  // (planes y negocios). Sin la variable, nadie la ve.
+  SUPERADMIN_EMAILS: z.string().optional(),
   NODE_ENV: z.string().default("development"),
 });
 

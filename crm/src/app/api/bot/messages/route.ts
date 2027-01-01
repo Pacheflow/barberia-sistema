@@ -6,6 +6,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, schema } from "@/lib/db";
 import { apiError, parseBody } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { SendError, sendText } from "@/server/inbox/send";
 import { guardarRespuestaDePrueba } from "@/server/lab/sandbox";
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
 
   const body = await parseBody(req, bodySchema);
   if (!body.ok) return body.response;
@@ -101,6 +103,8 @@ export async function POST(req: Request) {
       if (err.code === "text_too_long") {
         return apiError(422, "invalid_body", err.message);
       }
+      // 6B: sin esto, un rechazo de Meta a la IA no dejaba rastro.
+      console.warn(`[bot] no se pudo enviar la respuesta de la IA en ${body.data.conversationId}: ${err.code} — ${err.message}`);
       return apiError(502, err.code, err.message);
     }
     throw err;

@@ -4,11 +4,12 @@
  * reservar, iniciar, cobrar…) vive en `agenda-barberia-client.tsx` y en
  * `gestion-atencion.tsx`, sin cambios de reglas.
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
 import {
   estadoDe,
   ESTILO_ESTADO,
+  ETIQUETA_CORTA,
   ETIQUETA_ESTADO,
   etiquetaMinuto,
   hora,
@@ -17,6 +18,7 @@ import {
   type Estado,
   type TurnoVista,
 } from "@/lib/agenda-vista";
+import { Pastilla, usePastillaDeslizante } from "@/components/ui/pastilla-deslizante";
 import { cn, initials } from "@/lib/utils";
 
 export const FOCO = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
@@ -47,7 +49,7 @@ export function ChipEstado({ estado, className }: { estado: Estado; className?: 
 export function Avatar({ nombre, className }: { nombre: string; className?: string }) {
   return (
     <span
-      className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold text-text-2", className)}
+      className={cn("avatar-contacto flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold text-text-2", className)}
       aria-hidden
     >
       {initials(nombre)}
@@ -56,6 +58,23 @@ export function Avatar({ nombre, className }: { nombre: string; className?: stri
 }
 
 /** Tarjeta de la grilla: barra de estado de 3 px, horario, chip, cliente y servicio. */
+/**
+ * Brasa · Fase 5 — `true` durante 900 ms cuando el estado cambia después del
+ * primer render (típicamente por SSE): la tarjeta destella con su color.
+ */
+function useDestello(estado: string): boolean {
+  const previo = useRef(estado);
+  const [activo, setActivo] = useState(false);
+  useEffect(() => {
+    if (previo.current === estado) return;
+    previo.current = estado;
+    setActivo(true);
+    const t = setTimeout(() => setActivo(false), 900);
+    return () => clearTimeout(t);
+  }, [estado]);
+  return activo;
+}
+
 export function TarjetaGrilla({
   b,
   corta,
@@ -75,6 +94,7 @@ export function TarjetaGrilla({
   cliente?: string;
 }) {
   const e = estadoDe(b), s = ESTILO_ESTADO[e], origen = origenCorto(b);
+  const destello = useDestello(e);
   if (e === "bloqueo") {
     return (
       <button
@@ -98,7 +118,9 @@ export function TarjetaGrilla({
       style={style}
       aria-label={`${nombreTurno(b, cliente)}, ${rangoHoras(b.scheduledAt, b.endsAtUtc)}, ${ETIQUETA_ESTADO[e]}`}
       className={cn(
-        "absolute inset-x-1.5 z-10 flex overflow-hidden rounded-md border text-left transition-shadow hover:shadow-md",
+        "tarjeta-clic absolute inset-x-1.5 z-10 flex overflow-hidden rounded-md border text-left hover:shadow-md",
+        `estado-${e}`,
+        destello && "destello-estado",
         s.tarjeta,
         seleccionada && "border-2 border-solid border-brand",
         FOCO
@@ -112,7 +134,7 @@ export function TarjetaGrilla({
             {b.endsAtUtc && <span className="tarjeta-turno-fin"> – {hora(b.endsAtUtc)}</span>}
           </span>
           {/* El estado siempre con palabra, también en las tarjetas cortas. */}
-          <span className={cn("shrink-0 text-[12px] font-semibold", s.chip.split(" ").find((c) => c.startsWith("text-")))} aria-hidden>{ETIQUETA_ESTADO[e]}</span>
+          <span className={cn("shrink-0 text-[12px] font-semibold", s.chip.split(" ").find((c) => c.startsWith("text-")))} aria-hidden>{ETIQUETA_CORTA[e]}</span>
         </span>
         <span className={cn("texto-nombre truncate", s.texto)}>{nombreTurno(b, cliente)}</span>
         {!corta && (
@@ -141,6 +163,7 @@ export function FilaLista({
   cliente?: string;
 }) {
   const e = estadoDe(b), s = ESTILO_ESTADO[e], origen = origenCorto(b);
+  const destello = useDestello(e);
   return (
     <li className="flex gap-3">
       <span className={cn("w-12 shrink-0 pt-3.5 text-[15px] font-semibold tabular-nums", e === "en_curso" ? "text-brand-text" : e === "realizada" ? "text-text-3" : "text-foreground")}>
@@ -150,7 +173,7 @@ export function FilaLista({
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={cn("flex min-h-[64px] min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg border text-left", s.tarjeta, seleccionada && "border-2 border-solid border-brand", FOCO)}
+        className={cn("tarjeta-clic flex min-h-[64px] min-w-0 flex-1 items-center gap-3 overflow-hidden rounded-lg border text-left", `estado-${e}`, destello && "destello-estado", s.tarjeta, seleccionada && "border-2 border-solid border-brand", FOCO)}
       >
         <span className={cn("ml-0 h-full w-[3px] shrink-0 self-stretch", s.barra)} aria-hidden />
         <span className="min-w-0 flex-1 py-3">
@@ -198,26 +221,45 @@ export function Segmentado<T extends string>({
   onChange,
   etiqueta,
   disabled,
+  tono = "neutro",
 }: {
   opciones: { valor: T; texto: string }[];
   valor: T;
   onChange: (v: T) => void;
   etiqueta: string;
   disabled?: boolean;
+  /** Brasa: lo elegido en crema (`neutro`) o en el acento (`acento`). */
+  tono?: "neutro" | "acento";
 }) {
+  // La pastilla de lo elegido se desliza entre opciones (Brasa · movimiento).
+  const pastilla = usePastillaDeslizante<HTMLDivElement>(valor);
   return (
-    <div role="radiogroup" aria-label={etiqueta} className="inline-flex rounded-md bg-secondary p-1">
+    <div
+      ref={pastilla.ref}
+      role="radiogroup"
+      aria-label={etiqueta}
+      data-pastilla={pastilla.caja ? "lista" : undefined}
+      className="segmentado group/seg relative inline-flex rounded-md bg-secondary p-1"
+    >
+      <Pastilla
+        caja={pastilla.caja}
+        animar={pastilla.animar}
+        className={cn("segmentado-pastilla rounded-sm", tono === "acento" ? "segmentado-pastilla-acento" : "")}
+      />
       {opciones.map((o) => (
         <button
           key={o.valor}
           type="button"
           role="radio"
           aria-checked={valor === o.valor}
+          data-activo={valor === o.valor ? "true" : undefined}
           disabled={disabled}
           onClick={() => onChange(o.valor)}
           className={cn(
-            "h-9 rounded-sm px-4 text-[14px] font-medium transition-colors",
-            valor === o.valor ? "bg-background text-foreground shadow-sm ring-1 ring-border" : "text-text-2 hover:text-foreground",
+            "segmentado-opcion relative z-10 h-9 rounded-sm px-4 text-[14px] font-medium transition-colors duration-[var(--dur-media)]",
+            valor === o.valor
+              ? cn("text-foreground", tono === "acento" ? "segmentado-activo-acento" : "segmentado-activo")
+              : "text-text-2 hover:text-foreground",
             FOCO
           )}
         >
@@ -263,7 +305,7 @@ export function PanelLateral({
         ref={panel}
         aria-label={titulo}
         className={cn(
-          "flex h-full w-full flex-col bg-background sm:w-[420px] sm:border-l sm:shadow-pop xl:h-auto xl:max-h-full xl:rounded-lg xl:border xl:shadow-none",
+          "panel-lateral flex h-full w-full flex-col bg-background sm:w-[420px] sm:border-l sm:shadow-pop xl:h-auto xl:max-h-full xl:rounded-lg xl:border xl:shadow-none",
           ancho === "ancho" ? "xl:w-[400px]" : "xl:w-[312px]"
         )}
       >
@@ -297,5 +339,5 @@ export function PanelLateral({
 
 /** Esqueleto de carga (en vez de «Cargando…»). */
 export function Esqueleto({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-md bg-secondary motion-reduce:animate-none", className)} aria-hidden />;
+  return <div className={cn("esqueleto rounded-md", className)} aria-hidden />;
 }

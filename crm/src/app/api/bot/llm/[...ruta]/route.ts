@@ -1,4 +1,5 @@
 import { apiError } from "@/lib/api";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { pensarPorElCerebro } from "@/server/bot/llm-proxy";
 
@@ -25,6 +26,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ ruta: s
   if (!organizationId) {
     return apiError(409, "no_org", "La instancia aún no tiene organización");
   }
+  if (!(await tieneModulo(organizationId, "whatsapp_ia"))) return moduloApagado();
 
   const { ruta } = await params;
   const r = await pensarPorElCerebro({

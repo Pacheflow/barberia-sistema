@@ -919,6 +919,87 @@
         }
       }
     },
+    "/api/bot/barberia/v1/menu": {
+      "post": {
+        "tags": [
+          "Barbería IA v1"
+        ],
+        "summary": "Plan Medio: manda al cliente el enlace a la página de reservas y el menú (Mis reservas, Hablar con alguien); no reserva.",
+        "description": "Requiere BARBERIA_AGENT=on, WhatsApp con IA y la página de reservas, y que el plan NO incluya reservar_en_chat (404 si lo incluye). Principal de canal verificado. Envía dos mensajes de sesión (cta_url y botones de respuesta); los botones del menú los contesta el CRM sin despachar al cerebro. Cuerpo: {conversationId}. Respuesta 201: {sent:true, messageIds:[...]}. 409 booking_page_unavailable si la página no está activa.",
+        "security": [
+          {
+            "botKey": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": "Resultado canónico persistido o consulta de datos reales."
+          },
+          "401": {
+            "description": "API key inválida"
+          },
+          "403": {
+            "description": "Operación no autorizada"
+          },
+          "404": {
+            "description": "Deshabilitado, identidad no verificada o recurso no propio"
+          },
+          "409": {
+            "description": "Handoff, falta de confirmación, oferta vencida, conflicto de horario/versión/idempotencia"
+          },
+          "422": {
+            "description": "Cuerpo o parámetros inválidos; campos adicionales rechazados"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "conversationId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "serviceId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "professionalId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "startUtc": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "bookingId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                },
+                "required": [
+                  "conversationId",
+                  "professionalId",
+                  "startUtc"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bot/barberia/v1/bookings": {
       "get": {
         "tags": [

@@ -5,6 +5,7 @@ import { ForwardImageError } from "@/server/inbox/forward-image";
 import { forwardMessage } from "@/server/inbox/forward-message";
 import { SendError } from "@/server/inbox/send";
 import { MediaValidationError } from "@/server/whatsapp/media";
+import { pausarPorRespuestaDelPanel } from "@/server/inbox/pausa-ia";
 
 export const dynamic = "force-dynamic";
 
@@ -53,6 +54,7 @@ export const POST = withPermiso("whatsapp", async (session, req: Request, ctx: P
       conversationId: id,
       ...body.data,
     });
+    await pausarPorRespuestaDelPanel(session.organizationId, id).catch(() => {});
     return Response.json({ messageId: result.messageId }, { status: 201 });
   } catch (err) {
     if (err instanceof ForwardImageError) return apiError(err.status, err.code, err.message);

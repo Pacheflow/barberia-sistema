@@ -14,6 +14,7 @@ import {
   temaPropio,
   type TemaId,
 } from "@/lib/temas";
+import { DEFAULT_BRANDING, resolveBrasaAccentSet } from "@/lib/branding";
 
 /**
  * 062 — Cada tema listo pasa los mismos pisos que el claro y el oscuro de la
@@ -33,7 +34,13 @@ const baseOscura = { ...baseClara, ...bloque(':root[data-theme="dark"] {') };
 
 function tokensDe(id: TemaId): Vars {
   const t = TEMAS[id];
-  return { ...(t.modo === "dark" ? baseOscura : baseClara), ...t.tokens };
+  const v: Vars = { ...(t.modo === "dark" ? baseOscura : baseClara), ...t.tokens };
+  if (id === "brasa") {
+    // Brasa pinta lo activo con el acento: se mide con el suyo (el rojo).
+    const a = resolveBrasaAccentSet(DEFAULT_BRANDING.accent);
+    Object.assign(v, { "--accent": a.accent, "--accent-fg": a.fg, "--accent-tint": a.tint, "--accent-soft": a.soft });
+  }
+  return v;
 }
 function hex(v: Vars, n: string): string {
   const raw = v[n];
@@ -59,8 +66,11 @@ describe("062 — cada tema listo se lee", () => {
         piso(v, "--text-3", s, 4.5, id);
       }
       piso(v, "--text-4", "--bg", 3, id);
-      piso(v, "--border", "--bg", oscuro ? 1.6 : 1.15, id);
-      piso(v, "--border-strong", "--bg", oscuro ? 2.2 : 1.35, id);
+      // Brasa: el diseño aprobado fija bordes finos sobre el carbón
+      // (#2E2925 / #3A332E) y deja la profundidad al brillo del acento.
+      const [borde, fuerte] = id === "brasa" ? [1.25, 1.45] : oscuro ? [1.6, 2.2] : [1.15, 1.35];
+      piso(v, "--border", "--bg", borde, id);
+      piso(v, "--border-strong", "--bg", fuerte, id);
       // La burbuja del cliente se despega del hilo por su fondo o por su borde
       // (un tema de burbujas pastel, como Vocero, se apoya en el borde).
       const despegue = Math.max(
@@ -79,7 +89,9 @@ describe("062 — cada tema listo se lee", () => {
       piso(v, "--riel-activo-texto", "--riel-activo", 4.5, id);
       piso(v, "--enviar", "--chat-bg", 3, id);
       piso(v, "--enviar-texto", "--enviar", 4.5, id);
-      piso(v, "--bg", "--marco-2", oscuro ? 1.15 : 1.1, id);
+      // Brasa: la tarjeta se despega del carbón por su borde, no por el fondo.
+      piso(v, "--bg", "--marco-2", id === "brasa" ? 1.05 : oscuro ? 1.15 : 1.1, id);
+      if (id === "brasa") piso(v, "--border", "--marco-2", 1.3, id);
       piso(v, "--bg-active", "--bg", 1.08, id);
       if (oscuro) expect(luminancia(hex(v, "--bg"))).toBeGreaterThan(luminancia(hex(v, "--bg-subtle")));
     });
@@ -166,5 +178,20 @@ describe("062 — la miniatura usa los tokens de globals.css", () => {
   it("la copia de Menta y Noche es la de globals.css", () => {
     for (const [k, v] of Object.entries(BASE_MINIATURA.light)) expect(hex(baseClara, k), k).toBe(v);
     for (const [k, v] of Object.entries(BASE_MINIATURA.dark)) expect(hex(baseOscura, k), k).toBe(v);
+  });
+});
+
+describe("Brasa — el tema del rubro Barbería", () => {
+  it("una barbería que nunca eligió arranca en Brasa; los demás rubros, en Piedra", async () => {
+    const { aparienciaPorRubro } = await import("@/lib/temas");
+    expect(aparienciaPorRubro("barberia").tema).toBe("brasa");
+    for (const r of ["spa", "odontologia", "general", undefined]) expect(aparienciaPorRubro(r).tema).toBe("piedra");
+  });
+  it("Brasa es oscuro, vuelve a Piedra con el botón y usa Anton solo en su bloque", () => {
+    expect(TEMAS.brasa.modo).toBe("dark");
+    expect(TEMAS.brasa.pareja).toBe("piedra");
+    const bloque = cssDeTemas().split("}").find((b) => b.includes('data-tema="brasa"'))!;
+    expect(bloque).toContain("--font-display:var(--font-anton)");
+    expect(bloque).not.toMatch(/urbanist|archivo/i);
   });
 });

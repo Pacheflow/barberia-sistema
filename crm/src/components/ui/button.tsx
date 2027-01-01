@@ -13,15 +13,15 @@ import { cn } from "@/lib/utils";
 // Exportado para pintar un <Link> como botón (la guía de inicio): un botón
 // que navega es un enlace, y un enlace no puede ser un <button>.
 export const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radio-control)] text-sm font-semibold tracking-[-0.01em] transition-[color,background-color,border-color,transform,box-shadow] duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
+  "boton inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radio-control)] text-sm font-semibold tracking-[-0.01em] transition-[color,background-color,border-color,transform,box-shadow] duration-[var(--dur-rapida)] ease-[var(--curva)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:-translate-y-px hover:bg-brand-hover active:translate-y-0",
+          "boton-primario bg-primary text-primary-foreground shadow-sm hover:-translate-y-px hover:bg-brand-hover active:translate-y-0 active:scale-[0.98]",
         secondary: "bg-secondary text-secondary-foreground hover:bg-accent",
         outline:
-          "border border-border-strong bg-background text-foreground hover:-translate-y-px hover:border-foreground active:translate-y-0",
+          "boton-secundario border border-border-strong bg-background text-foreground hover:-translate-y-px hover:border-foreground active:translate-y-0 active:scale-[0.98]",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:opacity-90",

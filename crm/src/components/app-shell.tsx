@@ -35,6 +35,8 @@ export function AppShell({
   commit,
   agenda = false,
   barberia = false,
+  modulos,
+  finanzasCarga = false,
   kicker,
   aviso = null,
   children,
@@ -48,6 +50,10 @@ export function AppShell({
   /** 015 — ¿esta instancia tiene agenda? Lo decide el servidor. */
   agenda?: boolean;
   barberia?: boolean;
+  /** Parte 4 — módulos del plan del negocio; el menú muestra solo esos. */
+  modulos: readonly string[];
+  /** Parte 6 — Recepción habilitada para cargar gastos y cerrar la caja. */
+  finanzasCarga?: boolean;
   /** 028 — La etiqueta bajo el logo (`navKicker`). */
   kicker?: string;
   /**
@@ -94,6 +100,8 @@ export function AppShell({
           apariencia={apariencia}
           agenda={agenda}
           barberia
+          modulos={modulos}
+          finanzasCarga={finanzasCarga}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex h-14 shrink-0 items-center gap-3 border-b bg-barra px-4 sm:hidden">
@@ -104,7 +112,7 @@ export function AppShell({
           </header>
           {aviso}
           <BandaSinConexion />
-          <AtajosGlobales agenda={agenda} role={role} />
+          <AtajosGlobales agenda={agenda} role={role} modulos={modulos} />
           <main
             className={cn(
               "min-h-0 min-w-0 flex-1 overflow-y-auto",
@@ -139,7 +147,7 @@ export function AppShell({
         userName={userName}
         role={role}
         apariencia={apariencia}
-        agenda={agenda} barberia={barberia}
+        agenda={agenda} barberia={barberia} modulos={modulos}
         kicker={kicker}
         open={navOpen}
         onClose={() => setNavOpen(false)}
@@ -162,7 +170,7 @@ export function AppShell({
         {/* 056 — El tiempo real caído se ve desde cualquier pantalla. */}
         <BandaSinConexion />
         {/* 055 — Ctrl+K y «?» desde cualquier pantalla. */}
-        <AtajosGlobales agenda={agenda} role={role} />
+        <AtajosGlobales agenda={agenda} role={role} modulos={modulos} />
 
         {/* La Bandeja trae sus propias tarjetas (lista, hilo, panel); el resto
             de las pantallas vive en una sola. */}

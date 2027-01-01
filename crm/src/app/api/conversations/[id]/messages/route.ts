@@ -8,6 +8,7 @@ import { getConversation, listMessages } from "@/server/inbox/queries";
 import { serializeMessage } from "@/server/inbox/ingest";
 import { resolverCitas } from "@/server/inbox/quotes";
 import { SendError, sendStructured, sendText } from "@/server/inbox/send";
+import { pausarPorRespuestaDelPanel } from "@/server/inbox/pausa-ia";
 
 export const dynamic = "force-dynamic";
 
@@ -125,6 +126,8 @@ export const POST = withPermiso("whatsapp", async (session, req: Request, ctx: P
               contacts: data.contacts,
               replyToMessageId: data.replyToMessageId,
             });
+    // 6B: respondió una persona desde el panel → la IA se pausa en esta conversación.
+    await pausarPorRespuestaDelPanel(session.organizationId, id).catch(() => {});
     return Response.json({ messageId: result.messageId });
   } catch (err) {
     if (err instanceof SendError) {

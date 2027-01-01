@@ -40,6 +40,8 @@ class BusinessProfile:
     chasis decide dónde va cada pieza dentro del system prompt."""
 
     barberia: bool = False
+    # Parte 5 — Plan Medio: manda a la página de reservas, no agenda en el chat.
+    barberia_menu: bool = False
     cloud: bool = False
     config_version: int = 1
     agent_name: str = "Nea"
@@ -84,7 +86,8 @@ def profile_from_payload(payload: dict[str, Any], default_name: str) -> Business
         if isinstance(r, dict) and r.get("url")
     ]
     return BusinessProfile(
-        barberia="barberia_agenda_v1" in (payload.get("capabilities") or []),
+        barberia=bool({"barberia_agenda_v1","barberia_menu_v1"} & set(payload.get("capabilities") or [])),
+        barberia_menu="barberia_menu_v1" in (payload.get("capabilities") or []) and "barberia_agenda_v1" not in (payload.get("capabilities") or []),
         cloud=prof.get("cloud") is True,
         config_version=int(prof.get("configVersion") or 1),
         agent_name=str(prof.get("name") or default_name),

@@ -1,13 +1,16 @@
 import { ZodError } from "zod";
 import { z } from "zod";
+import { moduloApagado, tieneModulo } from "@/server/planes/modulos";
 import { requireBotKey, resolveInstanceOrg } from "@/server/bot/auth";
 import { apiError } from "@/lib/api";
 import { CatalogoError } from "@/lib/barberia-error";
 import { contextoCanal, consultaCanal, ofertaCanal, intencionCanal, ejecutarCanal, consumoCanal } from "@/lib/barberia-agent";
 import { agenteHabilitado, catalogoAgente, disponibilidadAgente, ofertaAgente, reservasPropias, intencionAgente, consultarIntenciones, descartarIntencion, ejecutarIntencion, registrarConsumo, principal } from "./agente";
 import { getDb, schema } from "@/lib/db";
+import { enviarMenu } from "./menu-whatsapp";
 import { scoped } from "@/lib/db/tenant";
 import { eq } from "drizzle-orm";
+const AGENDAR_EN_CHAT = new Set(["availability", "offers", "intents", "create", "reschedule", "cancel", "operations"]);
 export function agenteHandler(route: string, id?: string) {
     return async (req: Request) => {
         if (!agenteHabilitado())
@@ -18,6 +21,12 @@ export function agenteHandler(route: string, id?: string) {
         const org = await resolveInstanceOrg();
         if (!org)
             return apiError(409, "no_org", "Instalación no preparada");
+        if (!(await tieneModulo(org, "whatsapp_ia")))
+            return moduloApagado();
+        // Parte 5 — Agendar dentro del chat es de Profesional en adelante. En
+        // Medio la IA solo consulta (catálogo, horarios, sus turnos) y manda el menú.
+        if (AGENDAR_EN_CHAT.has(route) && !(await tieneModulo(org, "reservar_en_chat")))
+            return moduloApagado();
         try {
             if (req.method === "GET") {
                 const c = contextoCanal.parse(Object.fromEntries(new URL(req.url).searchParams));
@@ -45,6 +54,8 @@ export function agenteHandler(route: string, id?: string) {
             catch {
                 return apiError(422, "invalid_body", "JSON inválido");
             }
+            if (route === "menu")
+                return Response.json(await enviarMenu(org, contextoCanal.parse(raw).conversationId), { status: 201 });
             if (route === "availability")
                 return Response.json(await disponibilidadAgente(org, consultaCanal.parse(raw)));
             if (route === "offers")

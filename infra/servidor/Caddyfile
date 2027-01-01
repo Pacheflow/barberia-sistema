@@ -1,0 +1,18 @@
+# HTTPS automático para el dominio de DOMAIN (Let's Encrypt). Con
+# DOMAIN=localhost usa un certificado interno, para probar en la computadora.
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# Solo HTTPS de acá en adelante (un año).
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy crm:3000 {
+		# Tiempo real (SSE): sin buffering en el proxy.
+		flush_interval -1
+	}
+}

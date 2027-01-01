@@ -1,3 +1,4 @@
+import { tieneModulo } from "@/server/planes/modulos";
 import { and, eq } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { newId } from "@/lib/db/ids";
@@ -75,6 +76,11 @@ export async function prepareSend(
   /** 024: quién escribe (la extensión humana era de Instagram y Messenger, ya podados). */
   _aiGenerated: boolean = false
 ): Promise<SendTarget> {
+  // Parte 4 — Sin bandeja en el plan (Básico) no sale ningún WhatsApp, por
+  // ningún camino: este es el único punto de salida.
+  if (!(await tieneModulo(organizationId, "bandeja"))) {
+    throw new SendError("not_connected", "El plan de este negocio no incluye WhatsApp");
+  }
   const db = getDb();
   const rows = await db
     .select({
@@ -335,6 +341,41 @@ export async function sendText(input: {
     cita,
   });
 
+  return { messageId };
+}
+
+/**
+ * Parte 5 — Envía un mensaje interactivo de WhatsApp (botón con enlace o
+ * botones de respuesta) armado por el sistema, no por el modelo. Solo dentro
+ * de la ventana de 24 h, como cualquier mensaje de sesión. En el hilo queda
+ * `text`: lo que el cliente lee, con los rótulos de los botones.
+ */
+export async function sendInteractive(input: {
+  conversationId: string;
+  organizationId: string;
+  interactive: Record<string, unknown>;
+  text: string;
+}): Promise<SendResult> {
+  const target = await prepareSend(input.conversationId, input.organizationId, true);
+  if (!target.credentials) {
+    throw new SendError("meta_error", "Este canal no admite botones");
+  }
+  const waMessageId = await callGraphSend(target.credentials, {
+    messaging_product: "whatsapp",
+    ...target.destinatario,
+    type: "interactive",
+    interactive: input.interactive,
+  });
+  const messageId = await persistOutbound({
+    organizationId: input.organizationId,
+    conversationId: input.conversationId,
+    waMessageId,
+    type: "interactive",
+    text: input.text,
+    status: "pending",
+    aiGenerated: true,
+    origin: "ai",
+  });
   return { messageId };
 }
 
