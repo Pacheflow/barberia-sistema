@@ -1,4 +1,5 @@
 "use client";
+import { avisar } from "@/lib/avisos";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Pencil, Scissors, Users, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CatalogoDto, ProfessionalDto, ServiceDto } from "@/lib/barberia-catalogo";
 
 import { seleccionarActivos } from "@/lib/barberia-horarios";
+import { Titulo } from "@/components/ui/titulo";
+import { cn, initials } from "@/lib/utils";
 const vacio: CatalogoDto = {professionals: [], services: [], assignments: []};
 const guaranies = (n: string) => new Intl.NumberFormat("es-PY", {maximumFractionDigits: 0}).format(BigInt(n));
 export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
@@ -61,7 +64,7 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
       const res=await fetch(`${endpoint}/${item.id}`,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:item.name,active:!item.active,serviceIds,expectedVersion:item.version})});
       const body=await res.json();
       if(!res.ok){if(res.status===409) await cargar();throw new Error(body.error?.message||"No se pudo cambiar el estado");}
-      setData(body);setSuccess(`${item.name}: ${item.active ? "desactivado" : "activado"}.`);
+      setData(body);avisar(`${item.name}: ${item.active ? "desactivado" : "activado"}`);
     }catch(e){setError(e instanceof Error?e.message:"No se pudo cambiar el estado");}
     finally{actionLock.current=false;setSaving(false);}
   }
@@ -80,7 +83,7 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
       const res = await fetch(edit ? `${endpoint}/${editor.id}` : endpoint, {method: edit ? "PATCH" : "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({...payload, ...(edit ? {expectedVersion: editor.version} : {})})});
       const body = await res.json();
       if (!res.ok) { if (res.status === 409) await cargar(); throw new Error(body.error?.message || "No se guardaron los cambios"); }
-      setData(body); setEditor(null); setSuccess(profesional ? "Barbero guardado correctamente." : "Servicio guardado correctamente.");
+      setData(body); setEditor(null); avisar(profesional ? "Barbero guardado" : "Servicio guardado");
     } catch(e) { setError(e instanceof Error ? e.message : "No se guardaron los cambios. Intenta otra vez."); }
     finally { setSaving(false); }
   }
@@ -89,13 +92,13 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
   const Icon = profesional ? Users : Scissors;
   return <div className="mx-auto max-w-4xl space-y-5 pb-6">
     <header className="flex flex-wrap items-start justify-between gap-3">
-      <div><h3 className="text-xl font-bold tracking-tight">{profesional ? "Barberos" : "Servicios"}</h3>
+      <div><Titulo acento={profesional ? "del equipo" : "del local"} className="text-xl font-bold tracking-tight">{profesional ? "Barberos" : "Servicios"}</Titulo>
       <p className="mt-1 max-w-lg text-sm text-text-2">{profesional ? "Organiza tu equipo y los servicios que puede realizar cada uno. No necesitan una cuenta de acceso." : "Define qué ofreces, cuánto cuesta y quién puede realizarlo."}</p></div>
       {!forbidden && editor === null && <Button onClick={() => abrir()} disabled={loading}><Plus className="h-4 w-4" />{profesional ? "Nuevo barbero" : "Nuevo servicio"}</Button>}
     </header>
     {error && <div role="alert" className="rounded-md border border-destructive bg-subtle p-3 text-sm"><p>{error}</p>{editor === null && !forbidden && <Button type="button" variant="outline" size="sm" className="mt-2" onClick={() => {setError(""); void cargar();}}>Reintentar</Button>}</div>}
     {success && <p role="status" className="rounded-md border bg-brand-tint p-3 text-sm text-brand-text">{success}</p>}
-    {loading && <div role="status" aria-label="Cargando catálogo" className="space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 animate-pulse rounded-md bg-subtle" />)}<span className="sr-only">Cargando catálogo…</span></div>}
+    {loading && <div role="status" aria-label="Cargando catálogo" className="space-y-3">{[1,2,3].map(i => <div key={i} className="esqueleto h-20 rounded-md" />)}<span className="sr-only">Cargando catálogo…</span></div>}
     {editor !== null && !forbidden && <section aria-labelledby="editor-title" className="rounded-lg border bg-subtle p-4 sm:p-5">
       <h4 id="editor-title" className="mb-4 font-semibold">{editor === "new" ? "Nuevo" : "Editar"} {profesional ? "barbero" : "servicio"}</h4>
       <form onSubmit={guardar} className="space-y-4">
@@ -121,11 +124,11 @@ export function CatalogoClient({kind}: {kind: "professionals" | "services"}) {
     {!loading && !forbidden && <>
       <div className="flex items-center justify-between"><p className="text-xs text-text-3">{items.length} {profesional ? "barberos" : "servicios"}</p><Button variant="ghost" size="sm" onClick={() => {setError(""); void cargar();}}><RefreshCw className="h-3.5 w-3.5" />Actualizar</Button></div>
       {items.length === 0 ? <div className="rounded-lg border border-dashed p-8 text-center"><Icon className="mx-auto mb-3 h-7 w-7 text-text-3" /><h4 className="font-semibold">{profesional ? "Tu equipo empieza aquí" : "Crea tu primer servicio"}</h4><p className="mx-auto mt-2 max-w-sm text-sm text-text-2">{profesional ? "Registra un barbero y asigna los servicios que puede realizar." : "Añade nombre, precio y duración. Después podrás habilitarlo para tus barberos."}</p></div> :
-      <ul className="divide-y rounded-lg border bg-background">{items.map(item => {
+      <ul className="lista-escalonada divide-y rounded-lg border bg-background">{items.map(item => {
         const servicio = !profesional ? item as ServiceDto : null; const related = data.assignments.filter(a => profesional ? a.professionalId === item.id : a.serviceId === item.id).map(a => options.find(o => o.id === (profesional ? a.serviceId : a.professionalId))?.name).filter(Boolean);
-        return <li key={item.id} className="flex items-start justify-between gap-3 p-4"><div className="min-w-0 space-y-1"><div className="flex flex-wrap items-center gap-2"><h4 className="break-words font-semibold">{item.name}</h4><span className="rounded-full border px-2 py-0.5 text-xs text-text-2">{item.active ? "Activo" : "Inactivo"}</span></div>
+        return <li key={item.id} className={cn("fila-catalogo flex items-start justify-between gap-3 p-4", !item.active && "fila-inactiva")}><div className="flex min-w-0 items-start gap-3">{profesional && <span aria-hidden className={cn("avatar-barbero hidden h-10 w-10 shrink-0 items-center justify-center rounded-full text-[14px]", item.active ? "bg-brand text-brand-fg" : "bg-secondary text-text-3")}>{initials(item.name)}</span>}<div className="min-w-0 space-y-1"><div className="flex flex-wrap items-center gap-2"><h4 className="nombre-fila break-words font-semibold">{item.name}</h4><span className={cn("rounded-full border px-2 py-0.5 text-xs", item.active ? "estado-activo text-text-2" : "text-text-2")}>{item.active ? "Activo" : "Inactivo"}</span></div>
           {servicio && <p className="text-sm text-text-2">Gs. {guaranies(servicio.priceAmount)} · {servicio.durationMinutes} min · {servicio.countsAsHaircut ? "Cuenta como corte" : "No cuenta como corte"}</p>}
-          <p className="break-words text-sm text-text-3">{related.length ? `${profesional ? `${data.assignments.filter(a=>a.professionalId===item.id && data.services.some(s=>s.id===a.serviceId && s.active)).length} servicios habilitados · ` : ""}${related.join(" · ")}` : profesional ? "Sin servicios asignados" : "Sin barberos asignados"}</p></div>
+          <p className="break-words text-sm text-text-3">{related.length ? `${profesional ? `${data.assignments.filter(a=>a.professionalId===item.id && data.services.some(s=>s.id===a.serviceId && s.active)).length} servicios habilitados · ` : ""}${related.join(" · ")}` : profesional ? "Sin servicios asignados" : "Sin barberos asignados"}</p></div></div>
           <div className="flex shrink-0 flex-col gap-1 sm:flex-row"><Button variant="ghost" size="sm" disabled={saving} aria-label={`Editar ${item.name}`} onClick={() => abrir(item)}><Pencil className="h-3.5 w-3.5" />Editar</Button>
           {profesional && <Button variant="outline" size="sm" disabled={saving || editor!==null} aria-label={`${item.active ? "Desactivar" : "Activar"} ${item.name}`} onClick={()=>void cambiarEstado(item)}>{item.active ? "Desactivar" : "Activar"}</Button>}</div>
         </li>;

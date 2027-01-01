@@ -72,7 +72,7 @@ services:
       context: ../nea
       dockerfile: Dockerfile
       args:
-        NEA_VERSION: ${NEA_VERSION:-0.3.0}
+        NEA_VERSION: ${NEA_VERSION:-1.0.0}
         SOURCE_COMMIT: ${SOURCE_COMMIT:-}
     environment:
       CRM_BASE_URL: http://crm:3000

@@ -1,4 +1,6 @@
 "use client";
+import { avisar } from "@/lib/avisos";
+import { avisoDeOperacion } from "@/lib/avisos-agenda";
 import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +46,7 @@ function useMutation(saved: (id?: string) => Promise<void>) {
         committed = true;
         pending.current = null;
         setRetry(false);
+        avisar(avisoDeOperacion(op.path));
         await saved(data.bookings?.[0]?.id); return true;
     }
     catch (e) {

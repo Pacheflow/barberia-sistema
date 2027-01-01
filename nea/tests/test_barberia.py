@@ -125,7 +125,7 @@ def test_perfil_medio_es_menu_y_profesional_agenda():
     pro=profile_from_payload({'profile':{},'capabilities':['barberia_agenda_v1']},'Nea')
     assert pro.barberia and not pro.barberia_menu
     menu={s['function']['name'] for s in schemas(menu=True)}
-    assert menu=={'barberia_catalog','barberia_professionals','barberia_hours','barberia_menu','handoff'}
+    assert menu=={'barberia_catalog','barberia_professionals','barberia_hours','barberia_menu','barberia_say','handoff'}
     assert 'barberia_menu' not in {s['function']['name'] for s in schemas()}
 
 @pytest.mark.parametrize('name,args',[('barberia_availability',{'serviceId':'s','day':'tomorrow'}),('barberia_bookings',{}),('barberia_prepare',{'purpose':'cancel','bookingId':'b','expectedVersion':1})])
@@ -157,3 +157,12 @@ async def test_catalogo_en_medio_invita_al_enlace(respx_mock):
     r=runtime_menu()
     assert (await execute(r,'barberia_catalog',{}))['ok']
     assert 'Gs. 40.000' in r.barberia_reply and 'enlace' in r.barberia_reply and '¿Cuál preferís?' not in r.barberia_reply
+
+
+async def test_say_deja_conversar_pero_no_afirmar_datos():
+    r=runtime()
+    assert (await execute(r,'barberia_say',{'text':'¡Hola! ¿Cómo estás? Contame qué te querés hacer.'}))['said'] is True
+    assert r.barberia_reply=='¡Hola! ¿Cómo estás? Contame qué te querés hacer.'
+    for inventado in ('Te reservé para las 15:00','Sale Gs. 30.000','El viernes hay lugar','Listo, quedó confirmado'):
+        r=runtime();result=await execute(r,'barberia_say',{'text':inventado})
+        assert result['said'] is False and r.barberia_reply=='Contame qué te querés hacer y para qué día, y te busco horario.'

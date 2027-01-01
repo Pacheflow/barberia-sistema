@@ -5,6 +5,7 @@ import {
   DEFAULT_BRANDING,
   resolveAccentSet,
   resolveNavAccentSet,
+  resolveBrasaAccentSet,
   resolvePiedraDarkAccentSet,
 } from "@/lib/branding";
 import { TEMAS } from "@/lib/temas";
@@ -408,6 +409,81 @@ describe("Piedra: claro y oscuro", () => {
       expect(contraste(s.fg, s.accent), `${a}: tinta encima`).toBeGreaterThanOrEqual(4.5);
       expect(contraste(s.text, s.tint), `${a}: texto sobre tinte`).toBeGreaterThanOrEqual(4.5);
       expect(contraste(s.text, pagina), `${a}: texto sobre la página`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+});
+
+describe("Brasa (barbería)", () => {
+  const brasa: Vars = { ...oscuro, ...TEMAS.brasa.tokens };
+  const superficies = ["--bg-subtle", "--bg", "--row-hover", "--bg-raised", "--bg-panel", "--chip-bg", "--bg-hover", "--barra-lateral"];
+  brasa["--barra-lateral"] = TEMAS.brasa.tokens["--barra-lateral"]!;
+
+  it("los valores de la guía de estilo", () => {
+    expect(TEMAS.brasa.tokens).toMatchObject({
+      "--bg-subtle": "#0d0c0b",
+      "--barra-lateral": "#080707",
+      "--bg": "#171513",
+      "--bg-panel": "#211e1b",
+      "--border": "#2e2925",
+      "--border-strong": "#3a332e",
+      "--text": "#f5efe8",
+      "--text-2": "#b9afa5",
+      "--success-text": "#7fe0a3",
+      "--success-tint": "#1e3325",
+      "--warning-text": "#f2c46b",
+      "--warning-tint": "#3a2a0c",
+      "--radio-control": "999px",
+    });
+    expect(TEMAS.brasa.modo).toBe("dark");
+  });
+
+  it("texto, secundario y terciario pasan AA sobre toda superficie", () => {
+    for (const s of superficies) {
+      piso(brasa, "--text", s, 7);
+      piso(brasa, "--text-2", s, 4.5);
+      piso(brasa, "--text-3", s, 4.5);
+    }
+    piso(brasa, "--text-4", "--bg", 3);
+  });
+
+  it("hueco < tarjeta < superficie 2, y los bordes separan", () => {
+    arriba(brasa, "--bg", "--bg-subtle");
+    arriba(brasa, "--bg-panel", "--bg");
+    piso(brasa, "--border-strong", "--bg-subtle", 1.4);
+  });
+
+  it("los estados del turno se leen sobre su fondo y sobre la tarjeta", () => {
+    for (const e of ["success", "warning", "danger", "info"]) {
+      piso(brasa, `--${e}-text`, `--${e}-tint`, 4.5);
+      piso(brasa, `--${e}-text`, "--bg", 4.5);
+    }
+    piso(brasa, "--danger-fg", "--danger", 4.5);
+    piso(brasa, "--text-2", "--bg-panel", 4.5);
+    // El borde punteado de «Sin confirmar» se ve sobre la tarjeta.
+    piso(brasa, "--warning-soft", "--bg", 2);
+  });
+
+  it("el rojo de la guía: blanco encima ≥ 4.5:1 y el rojo como texto se lee", () => {
+    const s = resolveBrasaAccentSet("#d2301a");
+    expect(s).toMatchObject({ accent: "#d2301a", tint: "#2a120c", text: "#ff5a3c", glow: "#ff4a2b", fg: "#ffffff" });
+    expect(contraste("#ffffff", s.accent)).toBeGreaterThanOrEqual(4.5);
+    expect(contraste("#ffffff", s.hover)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("un negocio sin acento elegido ve la brasa", () => {
+    expect(resolveBrasaAccentSet(DEFAULT_BRANDING.accent).accent).toBe("#d2301a");
+  });
+
+  it("cada acento (white-label) rellena, su tinta se lee y el texto se lee sobre lo seleccionado", () => {
+    for (const a of [...Object.keys(ACCENT_PRESETS), "#d2301a", "#16a34a", "#f59e0b", "#12305a", "#7c3aed"]) {
+      const s = resolveBrasaAccentSet(a);
+      for (const sup of ["--bg-subtle", "--bg"]) {
+        expect(contraste(s.accent, hex(brasa, sup)), `${a}: relleno sobre ${sup}`).toBeGreaterThanOrEqual(3);
+        expect(contraste(s.text, hex(brasa, sup)), `${a}: texto sobre ${sup}`).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(contraste(s.fg, s.accent), `${a}: tinta encima`).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(s.text, s.tint), `${a}: texto sobre lo seleccionado`).toBeGreaterThanOrEqual(4.5);
+      expect(contraste(hex(brasa, "--text"), s.tint), `${a}: texto principal sobre lo seleccionado`).toBeGreaterThanOrEqual(7);
     }
   });
 });

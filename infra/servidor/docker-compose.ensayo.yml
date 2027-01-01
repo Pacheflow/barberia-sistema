@@ -1,0 +1,32 @@
+# Prueba con WhatsApp real (Fase 6B) desde una PC, sin servidor ni dominio.
+# Se usa encima de docker-compose.yml; lo arma ./ensayo.sh (no hace falta
+# llamarlo a mano).
+#
+# - El panel queda SOLO en esta PC: https://localhost:8448 (certificado interno
+#   de Caddy, el navegador avisa la primera vez).
+# - Un túnel gratis de Cloudflare (sin cuenta) da una dirección pública
+#   https://<algo>.trycloudflare.com que deja pasar ÚNICAMENTE el webhook de
+#   WhatsApp. Todo lo demás responde 404 desde internet.
+# - La dirección del túnel cambia cada vez que el túnel arranca de cero:
+#   ensayo.sh la guarda en TUNEL_URL (.env) y hay que actualizarla en Meta.
+services:
+  crm:
+    environment:
+      # El panel muestra y registra en Meta esta dirección para el webhook.
+      META_WHATSAPP_WEBHOOK_BASE_URL: ${TUNEL_URL:-https://tunel-pendiente.invalid}
+      # Y los enlaces de la página de reservas que manda WhatsApp, para que el
+      # celular los pueda abrir.
+      RESERVAS_BASE_URL: ${TUNEL_URL:-https://tunel-pendiente.invalid}
+
+  caddy:
+    volumes:
+      - ./Caddyfile.ensayo:/etc/caddy/Caddyfile:ro
+
+  tunel:
+    image: cloudflare/cloudflared:latest
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    command: tunnel --no-autoupdate --url http://caddy:8080
+    networks: [salida]
+    restart: unless-stopped

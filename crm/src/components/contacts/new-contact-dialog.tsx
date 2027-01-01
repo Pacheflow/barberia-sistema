@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { avisar } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import type { SourceValue, StageDto } from "@/lib/types";
 import { Button } from "@/components/ui/button";
@@ -86,6 +87,7 @@ export function NewContactDialog({
       setError(data?.error?.message ?? "No se pudo guardar el contacto");
       return;
     }
+    avisar(`${name.trim() || "Contacto"} quedó guardado`);
     onCreated();
   }
 

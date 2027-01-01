@@ -1,5 +1,6 @@
 import { BrandingClient } from "@/components/settings/branding-client";
 import { FaviconCard } from "@/components/settings/favicon-card";
+import { PortadaCard } from "@/components/settings/portada-card";
 import { getBranding } from "@/server/branding";
 import { getSessionOrNull } from "@/lib/auth/session";
 import { enabledChannels } from "@/server/channels/enabled";
@@ -23,6 +24,7 @@ export default async function BrandingSettingsPage() {
         kicker={navKicker([...enabledChannels()])}
       />
       <FaviconCard branding={branding} />
+      <PortadaCard branding={branding} />
     </div>
   );
 }

@@ -87,7 +87,7 @@ export function AgendaGrilla({
   }, [dia]);
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-background">
+    <div className="grilla-agenda flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border bg-background">
       {grupos > 1 && (
         <div className="flex items-center justify-between gap-3 border-b px-4 py-2">
           <span className="text-[13px] text-text-3">Mostrando {visibles.length} de {profesionales.length}</span>
@@ -111,7 +111,7 @@ export function AgendaGrilla({
             return (
               <div key={p.id} className="flex min-w-[180px] flex-1 items-center gap-2 border-r px-4 py-3 last:border-r-0">
                 <Avatar nombre={p.name} className="h-7 w-7 text-[11px] lg:hidden" />
-                <span className="texto-nombre truncate">{p.name}</span>
+                <span className="nombre-columna texto-nombre truncate">{p.name}</span>
                 <span className="shrink-0 whitespace-nowrap text-[13px] text-text-3">{cantidad(n, palabras)}</span>
               </div>
             );
@@ -168,9 +168,15 @@ export function AgendaGrilla({
 
           {/* «Ahora»: por detrás de las tarjetas (z-0 < z-10). */}
           {verAhora && (
-            <div className="pointer-events-none absolute inset-x-0 z-[5]" style={{ top: (hoy - inicio) * PX_POR_MIN }} aria-hidden>
-              <div className={cn("ml-16 border-t-2 border-danger")} />
-              <span className="absolute left-[58px] top-[-5px] h-3 w-3 rounded-full bg-danger" />
+            // Avanza sola cada minuto, con transform (no `top`): fluida en
+            // teléfonos de gama baja.
+            <div
+              className="linea-ahora pointer-events-none absolute inset-x-0 top-0 z-[5] transition-transform duration-1000 ease-linear"
+              style={{ transform: `translateY(${(hoy - inicio) * PX_POR_MIN}px)` }}
+              aria-hidden
+            >
+              <div className={cn("linea-ahora-trazo ml-16 border-t-2 border-danger")} />
+              <span className="linea-ahora-punto absolute left-[58px] top-[-5px] h-3 w-3 rounded-full bg-danger" />
             </div>
           )}
         </div>

@@ -399,6 +399,8 @@ export const conversation = pgTable(
         "ventana",
         "hostilidad",
         "manual_reply",
+        // 6B: alguien del equipo respondió desde el panel.
+        "panel_reply",
       ],
     }),
     lastInboundAt: timestamp("last_inbound_at"),
@@ -712,10 +714,18 @@ export const agentProfile = pgTable(
      * todas: lo que tiene una instalación que actualiza.
      */
     tools: jsonb("tools").$type<string[]>(),
+    /**
+     * 6B — Minutos sin que nadie del equipo escriba para que la IA vuelva
+     * sola a una conversación que se pausó sola. 0 = no vuelve (a mano).
+     */
+    resumeAfterMinutes: integer("resume_after_minutes").notNull().default(120),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at").notNull().defaultNow(),
   },
-  (t) => [uniqueIndex("agent_profile_org_uq").on(t.organizationId)]
+  (t) => [
+    uniqueIndex("agent_profile_org_uq").on(t.organizationId),
+    check("agent_profile_resume_ck", sql`${t.resumeAfterMinutes} between 0 and 10080`),
+  ]
 );
 
 export const kbEntry = pgTable(

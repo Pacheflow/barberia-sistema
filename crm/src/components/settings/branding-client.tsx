@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/lib/avisos";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Inbox } from "lucide-react";
@@ -62,10 +63,13 @@ export function BrandingClient({
   const [currency, setCurrency] = useState<Currency>(DEFAULT_CURRENCY);
   const [rubro, setRubro] = useState<Rubro>(DEFAULT_BRANDING.rubro);
   const [ciudad, setCiudad] = useState("");
+  // Brasa — dirección, «Cómo llegar» y año de apertura (opcionales).
+  const [direccion, setDireccion] = useState("");
+  const [mapsUrl, setMapsUrl] = useState("");
+  const [apertura, setApertura] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings/branding")
@@ -77,6 +81,9 @@ export function BrandingClient({
           if (d.branding.currency) setCurrency(d.branding.currency);
           if (d.branding.rubro) setRubro(d.branding.rubro);
           setCiudad(d.branding.ciudad ?? "");
+          setDireccion(d.branding.direccion ?? "");
+          setMapsUrl(d.branding.mapsUrl ?? "");
+          setApertura(d.branding.apertura ? String(d.branding.apertura) : "");
         }
         setLoaded(true);
       })
@@ -93,11 +100,19 @@ export function BrandingClient({
   async function save() {
     setSaving(true);
     setError(null);
-    setSaved(false);
     const res = await fetch("/api/settings/branding", {
       method: "PUT",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: name.trim(), accent, currency, rubro, ciudad: ciudad.trim() || null }),
+      body: JSON.stringify({
+        name: name.trim(),
+        accent,
+        currency,
+        rubro,
+        ciudad: ciudad.trim() || null,
+        direccion: direccion.trim() || null,
+        mapsUrl: mapsUrl.trim() || null,
+        apertura: apertura.trim() ? Number(apertura) : null,
+      }),
     }).catch(() => null);
     setSaving(false);
     if (!res?.ok) {
@@ -107,7 +122,7 @@ export function BrandingClient({
       setError(data?.error?.message ?? "No se pudo guardar");
       return;
     }
-    setSaved(true);
+    avisar("Marca guardada");
     // Re-renderiza el árbol server (layout raíz inyecta el acento y el título)
     router.refresh();
   }
@@ -148,6 +163,46 @@ export function BrandingClient({
               className="max-w-xs"
             />
             <p className="text-xs text-text-3">Aparece bajo el nombre, en la barra lateral.</p>
+          </div>
+
+          {/* Brasa — Se ven en el ingreso y en la página de reservas; vacíos, su línea no aparece. */}
+          <div className="space-y-1.5">
+            <Label htmlFor="brand-direccion">Dirección <span className="font-normal text-text-3">(opcional)</span></Label>
+            <Input
+              id="brand-direccion"
+              maxLength={80}
+              value={direccion}
+              onChange={(e) => setDireccion(e.target.value)}
+              placeholder="Av. España 1234"
+              className="max-w-md"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="brand-maps">Enlace a Google Maps <span className="font-normal text-text-3">(opcional)</span></Label>
+            <Input
+              id="brand-maps"
+              type="url"
+              inputMode="url"
+              maxLength={500}
+              value={mapsUrl}
+              onChange={(e) => setMapsUrl(e.target.value)}
+              placeholder="https://maps.app.goo.gl/…"
+              className="max-w-md"
+            />
+            <p className="text-xs text-text-3">En Google Maps: Compartir → Copiar vínculo. Es el «Cómo llegar» de tu página de reservas.</p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="brand-apertura">Año de apertura <span className="font-normal text-text-3">(opcional)</span></Label>
+            <Input
+              id="brand-apertura"
+              inputMode="numeric"
+              maxLength={4}
+              value={apertura}
+              onChange={(e) => setApertura(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              placeholder="2016"
+              className="max-w-[8rem]"
+            />
+            <p className="text-xs text-text-3">Se lee en el ingreso: «Barbería desde 2016».</p>
           </div>
 
           {/* Piedra — El rubro: cambia las palabras (barbero, paciente, cita…), no la lógica. */}
@@ -285,7 +340,6 @@ export function BrandingClient({
           </div>
 
           {error && <p role="alert" className="text-sm text-danger-text">{error}</p>}
-          {saved && <p className="text-sm" style={{ color: previewSet.text }}>Marca guardada ✓</p>}
           <Button disabled={saving || !name.trim()} onClick={() => void save()}>
             {saving ? "Guardando…" : "Guardar marca"}
           </Button>

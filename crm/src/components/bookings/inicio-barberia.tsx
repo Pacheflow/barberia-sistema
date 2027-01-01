@@ -12,6 +12,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { useEvents } from "@/components/use-events";
 import { addDaysISO } from "@/lib/time/slots";
 import { diaDe, estadoDe, fechaLarga, guaranies, hora } from "@/lib/agenda-vista";
+import { Titulo } from "@/components/ui/titulo";
+import { Contador } from "@/components/ui/contador";
 import { ChipEstado, Esqueleto, FOCO, Segmentado } from "./agenda-piezas";
 import { cn } from "@/lib/utils";
 import { mayus, vocabularioDe, type Vocabulario } from "@/lib/vocabulario";
@@ -46,10 +48,10 @@ export function mover(period: Periodo, date: string, n: number) {
 }
 
 function Indicador({ titulo, valor, detalle, aviso }: { titulo: string; valor: string; detalle: string; aviso?: boolean }) {
-    return <div className="min-w-0 rounded-lg border bg-background p-4 sm:p-5"><p className="text-[13px] font-medium text-text-2">{titulo}</p><p className={cn("mt-2 font-display text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[30px]", aviso && "text-warning-text")}>{valor}</p><p className="mt-2 text-[13px] text-text-3">{detalle}</p></div>;
+    return <div className="indicador min-w-0 rounded-lg border bg-background p-4 sm:p-5"><p className="text-[13px] font-medium text-text-2">{titulo}</p><p className={cn("indicador-valor mt-2 font-display text-[22px] font-semibold leading-none tracking-tight tabular-nums sm:text-[30px]", aviso && "indicador-aviso text-warning-text")}><Contador texto={valor} /></p><p className="mt-2 text-[13px] text-text-3">{detalle}</p></div>;
 }
-function Tarjeta({ titulo, accion, children, className }: { titulo: string; accion?: React.ReactNode; children: React.ReactNode; className?: string }) {
-    return <section className={cn("min-w-0 rounded-lg border bg-background", className)}><header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5"><h2 className="titulo-seccion">{titulo}</h2>{accion}</header><div className="p-4 sm:p-5">{children}</div></section>;
+function Tarjeta({ titulo, acento, accion, children, className }: { titulo: string; acento?: string; accion?: React.ReactNode; children: React.ReactNode; className?: string }) {
+    return <section className={cn("min-w-0 rounded-lg border bg-background", className)}><header className="flex items-center justify-between gap-3 border-b px-4 py-3 sm:px-5"><Titulo nivel={2} acento={acento}>{titulo}</Titulo>{accion}</header><div className="p-4 sm:p-5">{children}</div></section>;
 }
 
 /**
@@ -106,7 +108,7 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
     const maxServicio = Math.max(1, ...(data?.services ?? []).map(s => s.count));
     const primerNombre = nombre?.trim().split(/\s+/)[0];
 
-    const listaProximos = (filas: typeof proximos) => !hoyTurnos ? <div className="space-y-2">{[0, 1, 2].map(i => <Esqueleto key={i} className="h-12"/>)}</div> : filas.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">No quedan {v.turnos} para hoy.</p> : <ul className="divide-y">{filas.map(b => <li key={b.id}><Link href={`/bookings?vista=dia&fecha=${initialDate}`} className={cn("flex min-h-[56px] items-center gap-3 py-2.5 hover:bg-row-hover", FOCO)}><span className="w-12 shrink-0 text-[15px] font-semibold tabular-nums">{hora(b.scheduledAt)}</span><span className="min-w-0 flex-1"><span className="texto-nombre block truncate">{b.contactName ?? v.ocasional}</span><span className="block truncate text-[13px] text-text-2">{[b.serviceNameSnapshot, propio ? null : b.professionalNameSnapshot].filter(Boolean).join(" · ")}</span></span><ChipEstado estado={estadoDe(b)}/></Link></li>)}</ul>;
+    const listaProximos = (filas: typeof proximos) => !hoyTurnos ? <div className="space-y-2">{[0, 1, 2].map(i => <Esqueleto key={i} className="h-12"/>)}</div> : filas.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">No quedan {v.turnos} para hoy.</p> : <ul className="lista-escalonada divide-y">{filas.map(b => <li key={b.id}><Link href={`/bookings?vista=dia&fecha=${initialDate}`} className={cn("flex min-h-[56px] items-center gap-3 py-2.5 hover:bg-row-hover", FOCO)}><span className="hora-grande w-12 shrink-0 text-[15px] font-semibold tabular-nums">{hora(b.scheduledAt)}</span><span className="min-w-0 flex-1"><span className="texto-nombre block truncate">{b.contactName ?? v.ocasional}</span><span className="block truncate text-[13px] text-text-2">{[b.serviceNameSnapshot, propio ? null : b.professionalNameSnapshot].filter(Boolean).join(" · ")}</span></span><ChipEstado estado={estadoDe(b)}/></Link></li>)}</ul>;
 
     if (!conNumeros) {
         // Recepción: los turnos del día y nada de montos.
@@ -116,20 +118,20 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
         const restantes = vivos.filter(b => b.actualStartedAt || Date.parse(b.endsAtUtc ?? b.scheduledAt) >= ahora).sort((a, b) => Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt));
         const valor = (n: number) => hoyTurnos ? String(n) : "—";
         return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:p-6">
-         <header className="min-w-0"><h1 className="titulo-pagina">{saludo()}{primerNombre ? `, ${primerNombre}` : ""}</h1><p className="mt-1 text-[15px] text-text-2">{fechaLarga(initialDate)}</p></header>
+         <header className="min-w-0"><Titulo acento={primerNombre}>{saludo()}{primerNombre ? "," : ""}</Titulo><p className="mt-1 text-[15px] text-text-2">{fechaLarga(initialDate)}</p></header>
          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <Indicador titulo={`${mayus(v.turnos)} de hoy`} valor={valor(delDia.length)} detalle={`Sin contar los cancelados`}/>
           <Indicador titulo="Faltan hoy" valor={valor(faltan.length)} detalle={faltan[0] ? `El próximo a las ${hora(faltan[0].scheduledAt)}` : `No quedan ${v.turnos} por empezar`}/>
           <Indicador titulo="En curso" valor={valor(enCurso.length)} detalle={enCurso.length ? "Atenciones empezadas" : "Nadie en atención"}/>
           <Indicador titulo="Atendidos" valor={valor(atendidos.length)} detalle="Atenciones terminadas hoy"/>
          </div>
-         <Tarjeta titulo={`Próximos ${v.turnos} de hoy`} accion={<Link href="/bookings" className={cn("text-[14px] font-semibold text-brand-text hover:underline", FOCO)}>Ver agenda</Link>}>{listaProximos(restantes.slice(0, 12))}</Tarjeta>
+         <Tarjeta titulo={`Próximos ${v.turnos}`} acento="de hoy" accion={<Link href="/bookings" className={cn("enlace text-[14px] font-semibold text-brand-text", FOCO)}>Ver agenda →</Link>}>{listaProximos(restantes.slice(0, 12))}</Tarjeta>
          <Link href="/bookings" className={cn(buttonVariants({ variant: "outline" }), "h-11 w-full sm:hidden")}>Ir a la agenda</Link>
         </div>;
     }
 
     return <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-5 sm:space-y-6 sm:p-6">
-     <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><h1 className="titulo-pagina">{saludo()}{primerNombre ? `, ${primerNombre}` : ""}</h1><p className="mt-1 text-[15px] text-text-2">{etiquetaPeriodo(period, date, data)}{data?.period.partial ? " · hasta ahora" : ""}</p></div>
+     <header className="flex flex-wrap items-end justify-between gap-4"><div className="min-w-0"><Titulo acento={primerNombre}>{saludo()}{primerNombre ? "," : ""}</Titulo><p className="mt-1 text-[15px] text-text-2">{etiquetaPeriodo(period, date, data)}{data?.period.partial ? " · hasta ahora" : ""}</p></div>
       <div className="flex items-center gap-2"><div className="flex items-center rounded-md border bg-background"><button type="button" aria-label="Período anterior" disabled={busy} onClick={() => setDate(mover(period, date, -1))} className={cn("flex h-10 w-10 items-center justify-center text-text-2 hover:text-foreground", FOCO)}><ChevronLeft className="h-[18px] w-[18px]" aria-hidden/></button><button type="button" aria-label="Período siguiente" disabled={busy} onClick={() => setDate(mover(period, date, 1))} className={cn("flex h-10 w-10 items-center justify-center border-l text-text-2 hover:text-foreground", FOCO)}><ChevronRight className="h-[18px] w-[18px]" aria-hidden/></button></div>
        <Segmentado etiqueta="Período" valor={period} onChange={p => { setPeriod(p); setDate(initialDate); }} opciones={[{ valor: "today", texto: "Hoy" }, { valor: "week", texto: "Semana" }, { valor: "month", texto: "Mes" }]}/></div></header>
 
@@ -146,11 +148,11 @@ export function InicioBarberia({ initialDate, nombre, vocabulario: v = vocabular
        </div>
 
        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-        <Tarjeta titulo={propio ? `Mis próximos ${v.turnos} de hoy` : `Próximos ${v.turnos} de hoy`} accion={<Link href="/bookings" className={cn("text-[14px] font-semibold text-brand-text hover:underline", FOCO)}>{propio ? "Ver mi agenda" : "Ver agenda"}</Link>}>
+        <Tarjeta titulo={propio ? `Mis próximos ${v.turnos}` : `Próximos ${v.turnos}`} acento="de hoy" accion={<Link href="/bookings" className={cn("enlace text-[14px] font-semibold text-brand-text", FOCO)}>{propio ? "Ver mi agenda →" : "Ver agenda →"}</Link>}>
          {listaProximos(proximos)}
         </Tarjeta>
-        <Tarjeta titulo={propio ? "Mis servicios más pedidos" : "Servicios más pedidos"}>
-         {data.services.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">Todavía no hay atenciones terminadas en este período.</p> : <ol className="space-y-3">{data.services.slice(0, 6).map(s => <li key={s.serviceId}><div className="mb-1 flex justify-between gap-3 text-[14px]"><span className="truncate font-medium">{s.name}</span><span className="tabular-nums text-text-2">{s.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><div className="h-full rounded-full bg-brand" style={{ width: `${(s.count / maxServicio) * 100}%` }}/></div></li>)}</ol>}
+        <Tarjeta titulo={propio ? "Mis más pedidos" : "Más pedidos"}>
+         {data.services.length === 0 ? <p className="py-4 text-center text-[14px] text-text-2">Todavía no hay atenciones terminadas en este período.</p> : <ol className="lista-escalonada space-y-3">{data.services.slice(0, 6).map(s => <li key={s.serviceId}><div className="mb-1 flex justify-between gap-3 text-[14px]"><span className="truncate font-medium">{s.name}</span><span className="tabular-nums text-text-2">{s.count}</span></div><div className="h-2 overflow-hidden rounded-full bg-secondary" aria-hidden><div className="barra-valor h-full rounded-full bg-brand" style={{ width: `${(s.count / maxServicio) * 100}%` }}/></div></li>)}</ol>}
         </Tarjeta>
        </div>
 

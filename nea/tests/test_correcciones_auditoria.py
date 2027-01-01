@@ -124,7 +124,7 @@ async def test_caida_antes_de_herramientas_envia_acuse_sin_confirmar(ctx,client,
     await despachar(client,ctx,text='Quiero un corte mañana',esperar=True)
     assert routes['messages'].call_count==routes['handoff'].call_count==1
     text=json.loads(routes['messages'].calls[0].request.content)['text']
-    assert 'no confirma ninguna reserva' in text and 'error interno' not in text
+    assert text.startswith('Perdón, ahora no puedo responderte bien') and 'equipo' in text and 'error interno' not in text
     assert json.loads(routes['handoff'].calls[0].request.content)['reason']=='error'
 
 BOOKING={'id':'b','status':'agendada','service':{'name':'Corte'},'professional':{'name':'Carlos'},'startUtc':'2026-11-04T18:00:00Z'}
@@ -137,7 +137,7 @@ async def test_respuesta_perdida_consulta_y_recupera_sin_segundo_post(respx_mock
     respx_mock.get(BASE+'bookings/b').respond(200,json={'booking':BOOKING})
     r=runtime();result=await execute(r,'barberia_execute',{'intentId':'i'})
     assert result['ok'] and result['replayed'] and r.barberia_mutated
-    assert post.call_count==1 and 'Referencia b' in r.barberia_reply
+    assert post.call_count==1 and r.barberia_reply.startswith('¡Listo! Tu corte con Carlos quedó para') and 'Referencia' not in r.barberia_reply
 
 async def test_estado_incierto_no_repite_escritura_si_no_puede_consultar(respx_mock):
     respx_mock.get(BASE+'intents/i').mock(side_effect=[
@@ -164,7 +164,7 @@ async def test_llm_cae_despues_de_commit_recupera_mismo_id_y_deriva(ctx,client,r
     await despachar(client,ctx,text='Confirmación de canal',esperar=True)
     assert post.call_count==1 and routes['messages'].call_count==1 and routes['handoff'].call_count==1
     text=json.loads(routes['messages'].calls[0].request.content)['text']
-    assert 'Referencia b' in text and 'agendada' in text and 'persona' in text
+    assert text.startswith('¡Listo! Tu corte con Carlos') and 'equipo' in text and 'Referencia' not in text
 
 async def test_pausa_crm_impide_modelo_y_operaciones(ctx,client,respx_mock,monkeypatch):
     barberia_profile(monkeypatch);routes=mock_crm_basics(respx_mock,ai_enabled=False)

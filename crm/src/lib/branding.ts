@@ -47,6 +47,18 @@ export type Branding = {
   rubro: Rubro;
   /** Ciudad o barrio, bajo el nombre en la barra lateral. Opcional. */
   ciudad: string | null;
+  /**
+   * Brasa — Foto del local o del barbero para el ingreso y la página de
+   * reservas. Igual que el icono: solo tipo y versión, el archivo vive en el
+   * volumen de medios. Sin foto se ve el degradado con el nombre.
+   */
+  portada: BrandingFavicon | null;
+  /** Brasa — Dirección del local («Av. España 1234»). Opcional. */
+  direccion: string | null;
+  /** Brasa — Enlace «Cómo llegar» (Google Maps u otro mapa, https). Opcional. */
+  mapsUrl: string | null;
+  /** Brasa — Año de apertura: «Barbería desde 2016». Opcional. */
+  apertura: number | null;
 };
 
 export const DEFAULT_BRANDING: Branding = {
@@ -58,7 +70,24 @@ export const DEFAULT_BRANDING: Branding = {
   favicon: null,
   rubro: RUBRO_POR_DEFECTO,
   ciudad: null,
+  portada: null,
+  direccion: null,
+  mapsUrl: null,
+  apertura: null,
 };
+
+/** El primer año aceptado como apertura (y el tope es el año en curso). */
+export const APERTURA_MINIMA = 1900;
+
+/** Solo enlaces https: se abren desde una página pública. */
+export function esEnlaceMapa(value: string): boolean {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && value.length <= 500;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Presets del diseño Piedra, uno por rubro (más la tinta por defecto). Todos
@@ -67,6 +96,10 @@ export const DEFAULT_BRANDING: Branding = {
  * que no esté aquí se deriva con la misma receta de siempre.
  */
 export const ACCENT_PRESETS: Record<string, { label: string; set: AccentSet }> = {
+  "#d2301a": {
+    label: "Barbería · Rojo",
+    set: { accent: "#d2301a", hover: "#b02814", soft: "#f2c3bb", tint: "#fbe9e6", text: "#b02814", fg: "#ffffff" },
+  },
   "#9a4a26": {
     label: "Barbería · Cobre",
     set: { accent: "#9a4a26", hover: "#82391a", soft: "#e6d2c9", tint: "#f6e9e2", text: "#9a4a26", fg: "#ffffff" },
@@ -188,6 +221,40 @@ const NAV_DARK: DarkRecipe = { bg: NAV_BG, minContrast: 3.5, soft: 0.72, tint: 0
 export const PIEDRA_OSCURO_BG = "#1c1b18";
 const PIEDRA_DARK: DarkRecipe = { ...PAGE_DARK, bg: hexToRgb(PIEDRA_OSCURO_BG) };
 
+/**
+ * Brasa (barbería): el rojo es el acento por defecto de una barbería. Un
+ * negocio que nunca eligió acento (la tinta por defecto) ve la brasa.
+ */
+export const BRASA_ROJO = "#d2301a";
+export const BRASA_BG = "#0d0c0b";
+/** El acento de Brasa exacto de la guía (texto blanco encima, 5:1). */
+const BRASA_SET: AccentSet & { glow: string } = {
+  accent: "#d2301a",
+  hover: "#bf2a15",
+  soft: "#7a2414",
+  tint: "#2a120c",
+  text: "#ff5a3c",
+  fg: "#ffffff",
+  glow: "#ff4a2b",
+};
+// Para otro acento: relleno con tinta legible, el fondo de lo seleccionado
+// hundido en el carbón y el texto aclarado hasta 4.5:1 sobre ese fondo.
+// El relleno se mide contra la tarjeta (#171513), la más clara de las dos.
+const BRASA_DARK: DarkRecipe = { bg: hexToRgb("#171513"), minContrast: 3, soft: 0.58, tint: 0.85, text: 0.3 };
+
+/**
+ * El acento sobre Brasa, con su brillo (`glow`: solo decorativo, nunca texto
+ * chico). El brillo se deriva del acento: cambiar el acento en Marca cambia
+ * también el resplandor.
+ */
+export function resolveBrasaAccentSet(accentHex: string): AccentSet & { glow: string } {
+  const hex = isValidHex(accentHex) ? accentHex.toLowerCase() : BRASA_ROJO;
+  const elegido = hex === DEFAULT_BRANDING.accent ? BRASA_ROJO : hex;
+  if (elegido === BRASA_ROJO) return BRASA_SET;
+  const s = darkAccentSet(elegido, BRASA_DARK);
+  return { ...s, glow: rgbToHex(mix(hexToRgb(s.accent), WHITE, 0.18)) };
+}
+
 /** El acento sobre Piedra oscuro. */
 export function resolvePiedraDarkAccentSet(accentHex: string): AccentSet {
   return darkAccentSet(accentHex, PIEDRA_DARK);
@@ -295,7 +362,25 @@ export function accentCssVariables(accentHex: string): string {
       ':root:root[data-tema="piedra-oscuro"]',
       resolvePiedraDarkAccentSet(accentHex)
     ) +
-    accentBlock(".nav-dark", resolveNavAccentSet(accentHex))
+    accentBlock(".nav-dark", resolveNavAccentSet(accentHex)) +
+    brasaBlock(resolveBrasaAccentSet(accentHex))
+  );
+}
+
+/**
+ * Brasa: el acento, su brillo y lo que sale de ellos. `--accent-ink` (el
+ * acento como texto sobre el carbón) es el aclarado; el anillo de foco, igual.
+ */
+function brasaBlock(s: AccentSet & { glow: string }): string {
+  const r = hexToRgb(s.glow);
+  const rgba = (a: number) => `rgba(${r.r},${r.g},${r.b},${a})`;
+  return (
+    accentBlock(':root:root[data-tema="brasa"]', s).slice(0, -1) +
+    `--accent-ink:${s.text};--ring:${s.text};--brillo:${s.glow};` +
+    `--brillo-suave:${rgba(0.35)};--brillo-tenue:${rgba(0.16)};` +
+    `--sombra-primario:0 8px 24px -8px ${rgba(0.55)};` +
+    `--sombra-primario-hover:0 12px 30px -8px ${rgba(0.7)};` +
+    `--portada:radial-gradient(120% 90% at 50% 100%, ${rgbToHex(mix(hexToRgb(s.accent), BLACK, 0.42))} 0%, ${rgbToHex(mix(hexToRgb(s.accent), hexToRgb(BRASA_BG), 0.8))} 45%, ${BRASA_BG} 100%);}`
   );
 }
 
@@ -310,12 +395,21 @@ export function normalizeBranding(input: Partial<Branding> | null): Branding {
     : DEFAULT_BRANDING.currency;
   // El icono no se toca desde el formulario de marca: se sube y se quita por
   // su propia ruta. Un PUT de nombre/color no debe borrarlo de rebote.
-  const f = input?.favicon;
-  const favicon =
+  const archivo = (f: BrandingFavicon | null | undefined): BrandingFavicon | null =>
     f && typeof f.mime === "string" && Number.isFinite(f.version)
       ? { mime: f.mime, version: Math.max(1, Math.floor(f.version)) }
       : null;
+  const favicon = archivo(input?.favicon);
+  const portada = archivo(input?.portada);
   const rubro = esRubro(input?.rubro) ? input.rubro : DEFAULT_BRANDING.rubro;
   const ciudad = typeof input?.ciudad === "string" && input.ciudad.trim() ? input.ciudad.trim().slice(0, 40) : null;
-  return { name, accent, currency, favicon, rubro, ciudad };
+  const texto = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
+  const direccion = texto(input?.direccion, 80);
+  const mapsUrl = typeof input?.mapsUrl === "string" && esEnlaceMapa(input.mapsUrl.trim()) ? input.mapsUrl.trim() : null;
+  const anio = input?.apertura;
+  const apertura =
+    typeof anio === "number" && Number.isInteger(anio) && anio >= APERTURA_MINIMA && anio <= new Date().getUTCFullYear()
+      ? anio
+      : null;
+  return { name, accent, currency, favicon, rubro, ciudad, portada, direccion, mapsUrl, apertura };
 }

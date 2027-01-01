@@ -1,11 +1,13 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { getDb, schema } from "@/lib/db";
 import { scoped } from "@/lib/db/tenant";
 import { CatalogoError } from "@/lib/barberia-error";
 import {
   normalizarCelular,
   puedeGestionar,
+  resumenHorario,
+  diasCerrados,
   type ClienteWeb,
   type HorarioWeb,
   type NegocioWeb,
@@ -14,10 +16,15 @@ import {
 import { tieneModulo } from "@/server/planes/modulos";
 import { getBranding } from "@/server/branding";
 import { isVoceroName } from "@/lib/brand";
+import { urlPortada } from "@/lib/portada";
 import { getOrCreateContactByIdentity } from "@/server/inbox/identity";
+import { getOrCreateConversation } from "@/server/inbox/ingest";
+import { sendInteractive } from "@/server/inbox/send";
+import { mensajeTurnoReservado } from "@/lib/barberia-whatsapp";
 import { listarCatalogo } from "./catalogo";
 import { confirmaPorWhatsapp } from "./confirmacion";
 import { leerHorarios, type Tx } from "./horarios";
+import type { HorariosDto } from "@/lib/barberia-horarios";
 import { diaLocal } from "./disponibilidad";
 import {
   accionReserva,
@@ -47,7 +54,7 @@ import {
 
 const SIN_PAGINA = new CatalogoError(404, "not_found", "Esta página de reservas no existe");
 
-type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number };
+type Negocio = { id: string; nombre: string; slug: string; zona: string; maxDias: number; horario: string | null; horarios: HorariosDto };
 
 /** El negocio de la página, o null si no existe o no tiene reservas por la página. */
 export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
@@ -57,7 +64,7 @@ export async function negocioPorSlug(slug: string): Promise<Negocio | null> {
   if (!org?.slug || !(await tieneModulo(org.id, "reservas_web"))) return null;
   const h = await leerHorarios(org.id);
   if (h.policy.mode !== "barber") return null;
-  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead };
+  return { id: org.id, nombre: org.name, slug: org.slug, zona: h.policy.timezone, maxDias: h.policy.maxDaysAhead, horario: resumenHorario(h.shop), horarios: h };
 }
 
 async function negocioOError(slug: string): Promise<Negocio> {
@@ -73,8 +80,16 @@ export async function enlacePagina(organizationId: string): Promise<{ url: strin
   const [org] = await getDb().select({ slug: o.slug }).from(o).where(eq(o.id, organizationId)).limit(1);
   if (!org?.slug) return null;
   const h = await leerHorarios(organizationId);
-  const base = (process.env.APP_BASE_URL ?? "").replace(/\/$/, "");
-  return { url: `${base}/reservar/${org.slug}`, activa: h.policy.mode === "barber" };
+  return { url: `${origenReservas()}/reservar/${org.slug}`, activa: h.policy.mode === "barber" };
+}
+
+/**
+ * Dónde ve el público la página de reservas. Normalmente es la misma
+ * dirección del panel (APP_BASE_URL); RESERVAS_BASE_URL la separa cuando el
+ * panel no es público, como en la prueba desde una PC con túnel.
+ */
+export function origenReservas(): string {
+  return (process.env.RESERVAS_BASE_URL || process.env.APP_BASE_URL || "").replace(/\/$/, "");
 }
 
 const sumarDias = (dia: string, n: number) => new Date(Date.parse(dia) + n * 86400000).toISOString().slice(0, 10);
@@ -107,10 +122,19 @@ export async function negocioWeb(slug: string, ahora = new Date()): Promise<Nego
     logo: null,
     zona: n.zona,
     ...plazo(n, ahora),
+    cerrados: diasCerrados(n.horarios.shop, n.horarios.exceptions, plazo(n, ahora).hoy, plazo(n, ahora).ultimoDia),
     // Medio en adelante, cuando exista el envío (módulo `confirmacion`).
     confirmaPorWhatsapp: await confirmaPorWhatsapp(n.id),
+    whatsapp: await chatDelNegocio(n.id),
     servicios,
     profesionales: cat.professionals.filter(p => p.active && conServicio.has(p.id)).map(p => ({ id: p.id, nombre: p.name })),
+    ciudad: marca?.ciudad ?? null,
+    direccion: marca?.direccion ?? null,
+    mapsUrl: marca?.mapsUrl ?? null,
+    portada: urlPortada(marca?.portada ?? null, n.slug),
+    horario: n.horario,
+    subtitulo: marca?.rubro === "barberia" ? "Barber club" : null,
+    marca: { accent: marca?.accent ?? "#1b1a17", favicon: marca?.favicon ?? null },
   };
 }
 
@@ -196,12 +220,56 @@ async function contactoDelEnlace(org: string, token: string | undefined) {
   return row && !row.archivedAt ? row : null;
 }
 
-/** Para la página: el nombre y el celular del cliente que llegó desde WhatsApp. */
-export async function clienteWeb(slug: string, token: string | undefined): Promise<ClienteWeb | null> {
+/**
+ * Para la página: lo que se sabe del cliente que llegó desde WhatsApp. Su
+ * nombre y celular y, si ya tiene un turno
+ * por delante, ese turno: el botón viejo del chat no se puede borrar, así que
+ * tocarlo de nuevo muestra lo que ya reservó en vez de empezar de cero.
+ */
+export async function clienteWeb(slug: string, token: string | undefined, ahora = new Date()): Promise<ClienteWeb | null> {
   const n = await negocioPorSlug(slug);
   if (!n || !token) return null;
   const c = await contactoDelEnlace(n.id, token);
-  return c ? { token, nombre: c.name ?? "", celular: c.phone ? (/^\d+$/.test(c.phone) ? "+" + c.phone : c.phone) : "" } : null;
+  if (!c) return null;
+  const proximo = await proximoTurno(n, c.id, ahora);
+  return { token, nombre: c.name ?? "", celular: c.phone ? (/^\d+$/.test(c.phone) ? "+" + c.phone : c.phone) : "", proximo };
+}
+
+/** `https://wa.me/{número}` del WhatsApp conectado, o null si no hay. */
+async function chatDelNegocio(org: string): Promise<string | null> {
+  const m = schema.metaCredentials;
+  const [row] = await getDb().select({ numero: m.displayPhoneNumber, status: m.status }).from(m).where(scoped(m.organizationId, org)).limit(1);
+  const digitos = row?.status === "connected" ? (row.numero ?? "").replace(/\D/g, "") : "";
+  return digitos.length >= 8 ? `https://wa.me/${digitos}` : null;
+}
+
+async function proximoTurno(n: Negocio, contactId: string, ahora: Date): Promise<ClienteWeb["proximo"]> {
+  const b = schema.booking;
+  const [row] = await getDb()
+    .select()
+    .from(b)
+    .where(scoped(b.organizationId, n.id, eq(b.contactId, contactId), eq(b.agendaVersion, 2), eq(b.kind, "session"), eq(b.entryKind, "scheduled"), eq(b.isTest, false), eq(b.status, "agendada"), gt(b.scheduledAt, ahora)))
+    .orderBy(asc(b.scheduledAt))
+    .limit(1);
+  return row ? { enlace: enlaceTurno(n.id, row.id), turno: aTurnoWeb(row, null, ahora) } : null;
+}
+
+/**
+ * Después de reservar desde el enlace del chat: el detalle por WhatsApp, con
+ * el botón a la página del turno. Nunca hace fallar la reserva (sin WhatsApp
+ * conectado, fuera de la ventana de 24 h o con Meta caída, solo no se avisa).
+ */
+async function avisarReserva(n: Negocio, contactId: string, b: Reserva): Promise<boolean> {
+  try {
+    const conv = await getOrCreateConversation(n.id, contactId, { channel: "whatsapp" });
+    const url = `${origenReservas()}/reservar/${n.slug}/turno/${enlaceTurno(n.id, b.id)}`;
+    const m = mensajeTurnoReservado({ servicio: b.serviceNameSnapshot ?? "Turno", profesional: b.professionalNameSnapshot, inicio: b.scheduledAt }, n.zona, url);
+    await sendInteractive({ organizationId: n.id, conversationId: conv.id, interactive: m.interactive, text: m.texto });
+    return true;
+  } catch (err) {
+    console.warn("[reservar] no se pudo avisar la reserva por WhatsApp:", err instanceof Error ? err.message : err);
+    return false;
+  }
 }
 
 async function turnoDe(n: Negocio, token: string): Promise<Reserva & { contactName: string | null }> {
@@ -265,7 +333,10 @@ export async function reservarWeb(slug: string, input: { visitante: string; offe
   const r = await crearReserva(actorWeb(n.id, input.visitante), { contactId, offerToken: input.offerToken, operationKey: input.operationKey }, ahora, sinGuardia);
   const b = r.bookings[0];
   if (!b) throw new CatalogoError(503, "temporarily_unavailable", "No se pudo confirmar la reserva. Intentá de nuevo.");
-  return { turno: aTurnoWeb(b, input.name, ahora ?? new Date()), enlace: enlaceTurno(n.id, b.id) };
+  // Solo si vino del chat (es su misma ficha) y es la primera vez: un
+  // reintento de la misma reserva no repite el mensaje.
+  const avisado = !!delChat && contactId === delChat.id && !r.replayed && (await avisarReserva(n, contactId, b));
+  return { turno: aTurnoWeb(b, input.name, ahora ?? new Date()), enlace: enlaceTurno(n.id, b.id), avisado };
 }
 
 /** Crear no necesita más control que el del motor (la oferta y la exclusión de solapes). */

@@ -91,6 +91,10 @@ const config: Config = {
         riel: {
           activo: "var(--riel-activo)",
           "activo-texto": "var(--riel-activo-texto)",
+          // Lo elegido en filtros y períodos (chips «Todos», «Hoy»): en Brasa,
+          // crema sobre el carbón; en los demás temas, lo mismo que el riel.
+          neutro: "var(--seleccion-neutra)",
+          "neutro-texto": "var(--seleccion-neutra-texto)",
         },
         enviar: {
           DEFAULT: "var(--enviar)",

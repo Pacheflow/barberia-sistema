@@ -1,4 +1,5 @@
 "use client";
+import { avisar } from "@/lib/avisos";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,7 +31,7 @@ export function HorariosClient() {
   const cargar=useCallback(async()=>{setBusy(true);setError("");try{const [h,c]=await Promise.all([request("schedules"),request("professionals")]);setData(h);setCatalog(c);}catch(e){setError(e instanceof Error?e.message:"No se pudo cargar");}finally{setBusy(false);}},[]);
   useEffect(()=>{void cargar();},[cargar]); // Carga explícita; Actualizar descarta borradores con confirmación.
   useEffect(()=>{if(!data)return;const p=data.professionals.find(p=>p.id===scope);setWeekly(p?.weekly??data.shop);setMode(p?.hoursMode??"custom");setGrace(data.policy.noShowGraceMinutes??10);setStep(data.policy.stepMinutes);setNotice(data.policy.minNoticeMinutes);setHorizon(data.policy.maxDaysAhead);setResult(null);},[scope,data]);
-  async function cambiar(path:string,method:string,payload:object){if(busy||!data)return;setBusy(true);setError("");setSuccess("");setResult(null);try{setData(await request(path,method,{...payload,professionalId:scope||null,expectedRevision:data.policy.revision}));setSuccess("Configuración guardada.");}catch(e){setError(e instanceof Error?e.message:"No se pudo guardar");}finally{setBusy(false);}}
+  async function cambiar(path:string,method:string,payload:object){if(busy||!data)return;setBusy(true);setError("");setSuccess("");setResult(null);try{setData(await request(path,method,{...payload,professionalId:scope||null,expectedRevision:data.policy.revision}));avisar("Horario guardado");}catch(e){setError(e instanceof Error?e.message:"No se pudo guardar");}finally{setBusy(false);}}
   const exceptions=data?.exceptions.filter(e=>e.professionalId===(scope||null))??[];
   return <div className="mx-auto max-w-4xl space-y-6 pb-6"><header className="flex flex-wrap justify-between gap-3"><div><h3 className="text-xl font-bold">Horarios y disponibilidad</h3><p className="mt-1 text-sm text-text-2">Configura jornadas y consulta la disponibilidad real. Para realizar una reserva, ve a Agenda.</p></div><Button variant="outline" disabled={busy} onClick={()=>{if(window.confirm("¿Recargar y descartar cambios sin guardar?"))void cargar();}}>Actualizar</Button></header>
     {error&&<p role="alert" className="rounded-md border border-destructive p-3 text-sm">{error}</p>}{success&&<p role="status" className="rounded-md border p-3 text-sm">{success}</p>}{busy&&<p role="status">Procesando…</p>}

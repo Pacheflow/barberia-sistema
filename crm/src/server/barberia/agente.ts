@@ -39,14 +39,36 @@ export async function principal(org: string, id: string, allowPaused = false) { 
 export async function reservaPropia(tx: Tx, org: string, conversationId: string, id: string) { const identity = await principalTx(tx, org, conversationId), b = schema.booking; const [row] = await tx.select().from(b).where(scoped(b.organizationId, org, eq(b.id, id), eq(b.contactId, identity.contact.id), eq(b.agendaVersion, 2), eq(b.kind, "session"), eq(b.entryKind, "scheduled"), eq(b.isTest, false))); if (!row)
     throw new CatalogoError(404, "not_found", "Reserva no encontrada en esta conversación"); return row; }
 export function canonico(b: Reserva) { return { id: b.id, version: b.version, status: b.status, entryKind: b.entryKind, service: { id: b.serviceId, name: b.serviceNameSnapshot, durationMinutes: b.durationMinutes }, professional: { id: b.professionalId, name: b.professionalNameSnapshot }, startUtc: b.scheduledAt.toISOString(), endUtc: b.endsAtUtc?.toISOString(), timezone: "America/Asuncion", price: { amount: b.priceAmountSnapshot, currency: b.currencySnapshot } }; }
-const formato = (start: string) => new Intl.DateTimeFormat("es-PY", { timeZone: "America/Asuncion", dateStyle: "full", timeStyle: "short" }).format(new Date(start));
+const ZONA_NEGOCIO = "America/Asuncion";
+const partesLocales = (d: Date) => Object.fromEntries(new Intl.DateTimeFormat("es-PY", { timeZone: ZONA_NEGOCIO, year: "numeric", month: "long", day: "numeric", weekday: "long", hour: "numeric", minute: "2-digit", hourCycle: "h23" }).formatToParts(d).map(p => [p.type, p.value]));
+/** «hoy a las 9:00», «mañana viernes a las 9:00», «el viernes 1 de enero a las 9:00». */
+export function cuandoNatural(start: string, ahora = new Date()) {
+    const d = partesLocales(new Date(start)), hoy = diaLocal(ahora, ZONA_NEGOCIO), fecha = diaLocal(new Date(start), ZONA_NEGOCIO);
+    const dia = fecha === hoy ? "hoy" : fecha === siguienteDia(hoy) ? `mañana ${d.weekday}` : `el ${d.weekday} ${d.day} de ${d.month}`;
+    return `${dia} a las ${Number(d.hour)}:${d.minute}`;
+}
+const formato = (start: string) => cuandoNatural(start);
+const guaranies = (amount: string) => `Gs. ${new Intl.NumberFormat("es-PY").format(BigInt(amount))}`;
+const servicioEn = (nombre: string) => nombre.toLocaleLowerCase("es-PY");
 export function resumenTerminos(t: {
     serviceName: string;
     professionalName: string;
     startUtc: string;
     durationMinutes: number;
     priceAmount: string;
-}, purpose: string) { return `${purpose === "cancel" ? "Cancelar" : purpose === "reschedule" ? "Cambiar a" : "Reservar"}: ${t.serviceName} con ${t.professionalName}, ${formato(t.startUtc)} (America/Asuncion). Gs. ${new Intl.NumberFormat("es-PY").format(BigInt(t.priceAmount))}, ${t.durationMinutes} minutos.`; }
+}, purpose: string) {
+    const servicio = servicioEn(t.serviceName), cuando = formato(t.startUtc);
+    if (purpose === "cancel") return `Cancelo tu ${servicio} con ${t.professionalName} de ${cuando}. ¿Confirmás?`;
+    if (purpose === "reschedule") return `Paso tu ${servicio} con ${t.professionalName} a ${cuando}. ¿Lo confirmo?`;
+    return `Te anoto un ${servicio} con ${t.professionalName} ${cuando} (${guaranies(t.priceAmount)}). ¿Lo confirmo?`;
+}
+/** Lo que el cliente lee al confirmar: sin identificadores; igual en un reintento. */
+export function textoConfirmacion(purpose: string, serviceName: string, professionalName: string, startUtc: string) {
+    const servicio = servicioEn(serviceName), cuando = formato(startUtc);
+    if (purpose === "cancel") return `Listo, cancelé tu ${servicio} de ${cuando}. Cuando quieras reservar de nuevo, escribime.`;
+    if (purpose === "reschedule") return `¡Listo! Pasé tu ${servicio} con ${professionalName} a ${cuando}. Si necesitás otro cambio, escribime.`;
+    return `¡Listo! Te esperamos ${cuando} con ${professionalName}. Si necesitás cambiarlo, escribime.`;
+}
 export async function catalogoAgente(org: string, conversationId: string) { await principal(org, conversationId); const c = await listarCatalogo(org), hours = await leerHorarios(org); return { services: c.services.filter(s => s.active).map(s => ({ id: s.id, name: s.name, description: s.description, priceAmount: s.priceAmount, currency: s.currency, durationMinutes: s.durationMinutes, active: s.active, professionalIds: c.assignments.filter(a => a.serviceId === s.id && c.professionals.some(p => p.id === a.professionalId && p.active)).map(a => a.professionalId) })), professionals: c.professionals.filter(p => p.active).map(p => ({ id: p.id, name: p.name, active: p.active, serviceIds: c.assignments.filter(a => a.professionalId === p.id && c.services.some(s => s.id === a.serviceId && s.active)).map(a => a.serviceId) })), hours: { timezone: hours.policy.timezone, shop: hours.shop, professionals: hours.professionals.filter(p => c.professionals.some(x => x.id === p.id && x.active)), exceptions: hours.exceptions }, serverNow: new Date().toISOString(), today: diaLocal(new Date(), hours.policy.timezone) }; }
 export async function disponibilidadAgente(org: string, body: {
     conversationId: string;
@@ -123,7 +145,7 @@ export async function intencionAgente(org: string, input: z.infer<typeof intenci
             throw new CatalogoError(409, "delivery_not_available", "La entrega y confirmación oficial requieren el adaptador de Fase 6");
         await tx.update(i).set({ status: "superseded", updatedAt: new Date() }).where(scoped(i.organizationId, org, eq(i.conversationId, input.conversationId), inArray(i.status, ["pending_delivery", "awaiting_confirmation", "confirmed"])));
         const token = randomBytes(32).toString("hex"), id = "bi_" + newId("booking"), messageId = newId("message"), summary = resumenTerminos(terms!, input.purpose);
-        await tx.insert(schema.message).values({ id: messageId, organizationId: org, conversationId: input.conversationId, direction: "out", type: "text", text: summary + " Usá el botón de confirmación o Volver.", waMessageId: p.principal.source === "simulator" ? "sim-out:" + messageId : null, status: p.principal.source === "simulator" ? "sent" : "pending", aiGenerated: p.principal.source === "whatsapp", origin: p.principal.source === "simulator" ? "operator" : "ai" });
+        await tx.insert(schema.message).values({ id: messageId, organizationId: org, conversationId: input.conversationId, direction: "out", type: "text", text: summary + (input.purpose === "cancel" ? " [Sí, cancelar] [No, dejarlo]" : " [Confirmar] [Cambiar]"), waMessageId: p.principal.source === "simulator" ? "sim-out:" + messageId : null, status: p.principal.source === "simulator" ? "sent" : "pending", aiGenerated: p.principal.source === "whatsapp", origin: p.principal.source === "simulator" ? "operator" : "ai" });
         const [row] = await tx.insert(i).values({ id, organizationId: org, conversationId: input.conversationId, contactId: p.contact.id, purpose: input.purpose, offerTokenHash: input.offerToken ? hash(input.offerToken) : null, offerCipher, bookingId: input.bookingId, bookingVersion: input.expectedVersion, status: p.principal.source === "simulator" ? "awaiting_confirmation" : "pending_delivery", summary, terms: terms!, buttonHash: hash(token), buttonCipher: encryptSecret(token), deliveryMessageId: messageId, expiresAt, operationKey: input.operationKey }).returning();
         return publico(row!);
     });
@@ -160,7 +182,7 @@ export async function ejecutarIntencion(org: string, conversationId: string, int
     if (b.contactId !== intent.contactId)
         throw new CatalogoError(404, "not_found", "Reserva no encontrada");
     const canonical = canonico(b);
-    return { booking: canonical, replayed: result.replayed, operationKey: intent.operationKey, confirmationText: `${result.replayed ? "Operación original recuperada" : intent.purpose === "cancel" ? "Cancelación guardada" : intent.purpose === "reschedule" ? "Cambio guardado" : "Reserva confirmada"}. ${b.serviceNameSnapshot} con ${b.professionalNameSnapshot}, ${formato(b.scheduledAt.toISOString())}. Referencia ${b.id}. Estado actual: ${b.status}.` };
+    return { booking: canonical, replayed: result.replayed, operationKey: intent.operationKey, confirmationText: textoConfirmacion(intent.purpose, b.serviceNameSnapshot ?? "turno", b.professionalNameSnapshot ?? "el equipo", b.scheduledAt.toISOString()) };
 }
 export async function registrarConsumo(org: string, input: z.infer<typeof consumoCanal>) { await principal(org, input.conversationId, true); if (input.basis === "simulated" && !simuladorHabilitado())
     throw new CatalogoError(403, "forbidden", "Consumo simulado fuera de QA"); const t = schema.barberAiUsage; if (input.occurredAt && Date.parse(input.occurredAt) > Date.now() + 60000)

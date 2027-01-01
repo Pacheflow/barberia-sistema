@@ -1,5 +1,7 @@
 "use client";
 
+import { Titulo } from "@/components/ui/titulo";
+
 import { useEffect, useRef, useState } from "react";
 import { Clock3, Inbox, Megaphone, SlidersHorizontal, Search, Sparkles, UserRound, X } from "lucide-react";
 import type { ConversationDto } from "@/lib/types";
@@ -252,8 +254,7 @@ export function ConversationList({
       <div className="flex min-h-0 flex-1 flex-col bg-background lg:tarjeta lg:overflow-hidden">
       <header className="border-b px-4 pb-3 pt-3.5">
         <div className="flex items-center gap-2">
-          <h2 className="text-[17px] font-bold tracking-tight">Bandeja</h2>
-          <span className="font-mono text-[12px] text-text-3">{conversations.length}</span>
+          <Titulo nivel={2} acento={String(conversations.length)} className="titulo-columna text-[17px] font-bold tracking-tight">Bandeja</Titulo>
           {multiChannel && (
             <div className="ml-auto flex items-center gap-1">
               {channels.map((ch) => {
@@ -432,7 +433,7 @@ export function ConversationList({
               : "Sin resultados para este filtro."}
           </p>
         ) : (
-          <ul>
+          <ul className="lista-escalonada">
             {visible.map((c) => {
               const unread = c.unreadCount > 0;
               const active = selectedId === c.id;

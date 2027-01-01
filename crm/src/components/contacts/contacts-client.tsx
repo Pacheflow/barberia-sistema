@@ -15,10 +15,11 @@ import {
   Users,
 } from "lucide-react";
 import type { ContactDto } from "@/lib/types";
-import { formatPhone } from "@/lib/utils";
+import { cn, formatPhone } from "@/lib/utils";
 import { ContactAvatar } from "@/components/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Titulo } from "@/components/ui/titulo";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -100,6 +101,45 @@ export function ContactsClient({barberia=false,permisos:pm=TODOS,titulo="Contact
 
   return (
     <div className="flex h-full flex-col">
+      {barberia ? (
+        // Agendamiento: título con acento, acciones a la derecha y el buscador
+        // a lo ancho (diseño de Clientes).
+        <header className="space-y-4 px-4 pb-2 pt-5 sm:px-6 sm:pt-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <Titulo acento={`${contacts.length} en total`}>{titulo === "Contactos" ? "Clientes" : titulo}</Titulo>
+              <p className="mt-1 text-[15px] text-text-2">Buscá por nombre o teléfono</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {pm.todos && <Button onClick={() => setCreando(true)}>
+                <UserPlus className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                Nuevo cliente
+              </Button>}
+              {pm.importar && <Button variant="outline" onClick={() => setImportando(true)}>
+                <Upload className="h-4 w-4" strokeWidth={1.8} aria-hidden />
+                Importar
+              </Button>}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative min-w-0 flex-1">
+              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-text-3" aria-hidden />
+              <Input
+                ref={inputRef}
+                placeholder="Buscar por nombre o teléfono…"
+                aria-label="Buscar cliente"
+                defaultValue=""
+                onChange={(e) => setQuery(e.target.value)}
+                className="buscador h-11 w-full rounded-full pl-10"
+              />
+            </div>
+            {pm.todos && <label className="flex items-center gap-2 text-[13px] text-text-2">
+              <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="accent-primary" />
+              Ver archivados
+            </label>}
+          </div>
+        </header>
+      ) : (
       <header className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-[17px] font-bold tracking-tight">{titulo}</h2>
@@ -150,6 +190,7 @@ export function ContactsClient({barberia=false,permisos:pm=TODOS,titulo="Contact
           </div>
         </div>
       </header>
+      )}
 
       <div className="flex-1 overflow-y-auto p-4 sm:p-6">
         {contacts.length === 0 ? (
@@ -176,11 +217,14 @@ export function ContactsClient({barberia=false,permisos:pm=TODOS,titulo="Contact
             />
           )
         ) : (
-          <ul className="space-y-2">
+          <ul className="lista-escalonada space-y-2">
             {contacts.map((c) => (
               <li
                 key={c.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-3 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-4"
+                className={cn(
+                  "flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-card px-3 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-4",
+                  barberia && "tarjeta-clic fila-cliente"
+                )}
               >
                 <ContactAvatar name={c.name} seed={c.id} />
                 {/* El 60% mínimo es lo que empuja los botones a su propio
@@ -239,7 +283,7 @@ export function ContactsClient({barberia=false,permisos:pm=TODOS,titulo="Contact
                   >
                     <Send className="h-4 w-4" />
                   </Button>}
-                  {barberia&&<Link className="text-xs underline underline-offset-4" href={`/contacts/${c.id}`}>Atenciones</Link>}
+                  {barberia&&<Link className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-9 px-4")} href={`/contacts/${c.id}`}>Ver ficha</Link>}
                   {pm.whatsapp && <Link href={`/inbox?contact=${c.id}`}>
                     <Button variant="ghost" size="icon" aria-label="Abrir conversación">
                       <MessageSquareText className="h-4 w-4" />

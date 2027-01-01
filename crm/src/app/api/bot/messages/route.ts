@@ -103,6 +103,8 @@ export async function POST(req: Request) {
       if (err.code === "text_too_long") {
         return apiError(422, "invalid_body", err.message);
       }
+      // 6B: sin esto, un rechazo de Meta a la IA no dejaba rastro.
+      console.warn(`[bot] no se pudo enviar la respuesta de la IA en ${body.data.conversationId}: ${err.code} — ${err.message}`);
       return apiError(502, err.code, err.message);
     }
     throw err;
