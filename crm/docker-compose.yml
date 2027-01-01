@@ -39,7 +39,7 @@
 # ============================================================
 services:
   app:
-    image: barberia-crm:${BARBERIA_CRM_VERSION:-0.3.0}
+    image: barberia-crm:${BARBERIA_CRM_VERSION:-1.0.0}
     build: .
     restart: unless-stopped
     environment:
