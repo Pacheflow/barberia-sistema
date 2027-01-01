@@ -1,0 +1,2 @@
+ALTER TABLE "agent_profile" ADD COLUMN "resume_after_minutes" integer DEFAULT 120 NOT NULL;--> statement-breakpoint
+ALTER TABLE "agent_profile" ADD CONSTRAINT "agent_profile_resume_ck" CHECK ("agent_profile"."resume_after_minutes" between 0 and 10080);

@@ -16,6 +16,7 @@ export type Modo = "light" | "dark";
 export const TEMA_IDS = [
   "piedra",
   "piedra-oscuro",
+  "brasa",
   "menta",
   "noche",
   "vocero",
@@ -193,6 +194,97 @@ export const TEMAS: Record<TemaId, Tema> = {
       "--rayado-fondo": "#1c1b18",
       "--rayado-linea": "#26241f",
       "--barra-lateral": "#181714",
+    },
+  },
+  /**
+   * Brasa — el paquete de estilo del rubro Barbería (docs/diseno-barberia-brasa):
+   * oscuro único, carbón cálido, el acento del negocio como brasa (rojo por
+   * defecto) y Anton para los títulos. La profundidad la dan el borde y el
+   * brillo del acento, no sombras grises. El acento y su brillo los pone
+   * `accentCssVariables` (branding.ts): siguen siendo white-label.
+   */
+  brasa: {
+    nombre: "Brasa",
+    descripcion: "Oscuro, con rojo y títulos grandes. Pensado para barberías.",
+    modo: "dark",
+    pareja: "piedra",
+    tokens: {
+      "--radius-sm": "12px",
+      "--radius": "14px",
+      "--radius-lg": "18px",
+      "--radio-tarjeta": "16px",
+      "--radio-control": "999px",
+      "--shadow-sm": "none",
+      "--sombra-tarjeta": "none",
+      "--rayado-ancho": "8px",
+      "--rayado-paso": "16px",
+      // Superficies: la página es el hueco; tarjetas un escalón arriba.
+      "--bg-subtle": "#0d0c0b",
+      "--bg": "#171513",
+      "--row-hover": "#1c1a17",
+      "--bg-raised": "#171513",
+      "--chip-bg": "#211e1b",
+      "--bg-panel": "#211e1b",
+      "--bg-hover": "#26221f",
+      "--cal-off": "#0d0c0b",
+      "--bg-active": "#211e1b",
+      "--border": "#2e2925",
+      "--border-strong": "#3a332e",
+      "--text": "#f5efe8",
+      "--text-2": "#b9afa5",
+      // Un punto más claro que la guía (#8c837a): así llega a 4.5:1 también
+      // sobre la superficie 2 (chips, campos secundarios).
+      "--text-3": "#958c83",
+      "--text-4": "#6e665f",
+      // Lo activo de la navegación y el botón de enviar: la brasa.
+      "--riel-activo": "var(--accent)",
+      "--riel-activo-texto": "var(--accent-fg)",
+      "--enviar": "var(--accent)",
+      "--enviar-texto": "var(--accent-fg)",
+      "--seleccion-neutra": "#f5efe8",
+      "--seleccion-neutra-texto": "#0d0c0b",
+      "--marco-1": "#0d0c0b",
+      "--marco-2": "#0d0c0b",
+      "--barra-lateral": "#080707",
+      "--contorno-tarjeta": "1px solid #2e2925",
+      "--overlay": "rgba(0, 0, 0, 0.66)",
+      // Chat: el cliente en superficie con borde; la IA y el equipo, en brasa.
+      "--chat-bg": "#0d0c0b",
+      "--bubble-in": "#171513",
+      "--bubble-in-border": "#2e2925",
+      "--bubble-in-text": "#f5efe8",
+      "--bubble-in-muted": "#b9afa5",
+      "--bubble-in-link": "#ff8a70",
+      "--bubble-in-raised": "#211e1b",
+      "--bubble-in-line": "#3a332e",
+      "--bubble-out": "var(--accent-tint)",
+      "--bubble-out-border": "var(--accent-soft)",
+      "--bubble-out-text": "#f5efe8",
+      "--bubble-out-muted": "#c9b8ad",
+      // Estados del turno (con palabra siempre).
+      "--success": "#4faf74",
+      "--success-tint": "#1e3325",
+      "--success-soft": "#2f5a40",
+      "--success-text": "#7fe0a3",
+      "--warning": "#d9a441",
+      "--warning-tint": "#3a2a0c",
+      "--warning-soft": "#8a6a2e",
+      "--warning-text": "#f2c46b",
+      "--danger": "#e0675c",
+      "--danger-tint": "#3d1a15",
+      "--danger-soft": "#6e3a34",
+      "--danger-text": "#ff8f80",
+      "--danger-fg": "#0d0c0b",
+      "--info": "#6e92ee",
+      "--info-tint": "#1f2a44",
+      "--info-soft": "#34497a",
+      "--info-text": "#9db7f5",
+      "--rayado-fondo": "#0d0c0b",
+      "--rayado-linea": "#211e1b",
+      // Tipografía: Anton para títulos, Instrument Serif itálica para la
+      // palabra de acento e Inter para todo lo demás (sin otras familias).
+      "--font-sans": "var(--font-inter), system-ui, sans-serif",
+      "--font-display": "var(--font-anton), var(--font-inter), sans-serif",
     },
   },
   menta: {
@@ -506,6 +598,14 @@ export const APARIENCIA_POR_DEFECTO: Apariencia = {
   tamano: "normal",
   densidad: "normal",
 };
+
+/**
+ * La apariencia de un negocio que nunca eligió una: la barbería arranca en
+ * Brasa; los demás rubros, en Piedra. El dueño puede cambiarla en Apariencia.
+ */
+export function aparienciaPorRubro(rubro: unknown): Apariencia {
+  return rubro === "barberia" ? { ...APARIENCIA_POR_DEFECTO, tema: "brasa" } : APARIENCIA_POR_DEFECTO;
+}
 
 /** Cookie con la elección de esta persona en este equipo (D5). */
 export const APARIENCIA_COOKIE = "vocero-apariencia";

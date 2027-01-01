@@ -31,6 +31,7 @@ import { registrarAnuncioDeOrigen } from "@/server/attribution/store";
 import { onLeadActivity } from "@/server/inbox/lead-activity";
 import { despachoActivo } from "@/server/brains/config";
 import { despacharAlCerebro } from "@/server/dispatch/encolar";
+import { reanudarIaSiToca } from "./pausa-ia";
 import {
   aCitaDto,
   citaDelWebhook,
@@ -584,6 +585,8 @@ export async function ingestInboundMessage(input: {
 
   // 036 — Quien contesta es el cerebro conectado; sin él, una persona. El
   // 025: `message.id` es lo que el despacho le debe al cerebro.
+  // 6B: una pausa automática vieja se levanta antes de despachar.
+  await reanudarIaSiToca(organizationId, conversation.id).catch(err => console.warn("[ia] no se pudo revisar la vuelta de la IA:", err instanceof Error ? err.message : err));
   if (despachoActivo()) await despacharAlCerebro(conversation.id, organizationId, message.id);
 }
 

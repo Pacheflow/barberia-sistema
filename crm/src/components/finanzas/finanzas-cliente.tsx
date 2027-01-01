@@ -8,6 +8,7 @@
  * - «carga» (Recepción habilitada): cargar gastos, ver los suyos de hoy y
  *   cerrar la caja contando sin ver cuánto debería haber.
  */
+import { avisar } from "@/lib/avisos";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, TriangleAlert } from "lucide-react";
@@ -358,7 +359,6 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
   const [total, setTotal] = useState<Total | null>(null), [carga, setCarga] = useState<Carga | null>(null);
   const [error, setError] = useState(""), [busy, setBusy] = useState(false);
   const [gastoAbierto, setGastoAbierto] = useState(false), [cierreAbierto, setCierreAbierto] = useState(false), [anulando, setAnulando] = useState<Gasto | null>(null);
-  const [aviso, setAviso] = useState("");
   const generation = useRef(0);
 
   const load = useCallback(async () => {
@@ -382,16 +382,15 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
   useEvents({ onFinanzasUpdated: () => void load(), onBookingUpdated: () => void load(), onReconnect: () => void load() });
   useEffect(() => { const f = () => void load(); window.addEventListener("focus", f); return () => window.removeEventListener("focus", f); }, [load]);
 
-  const listoGasto = () => { setGastoAbierto(false); setAviso("Gasto guardado."); void load(); };
-  const listoCierre = (queda: string) => { setCierreAbierto(false); setAviso(`Caja cerrada. Quedan ${guaranies(queda)} para el próximo turno.`); void load(); };
-  const listoAnular = () => { setAnulando(null); setAviso("Gasto anulado."); void load(); };
+  const listoGasto = () => { setGastoAbierto(false); avisar("Gasto guardado"); void load(); };
+  const listoCierre = (queda: string) => { setCierreAbierto(false); avisar(`Caja cerrada. Quedan ${guaranies(queda)} para el próximo turno.`); void load(); };
+  const listoAnular = () => { setAnulando(null); avisar("Gasto anulado"); void load(); };
 
   const botonGasto = (
-    <Button type="button" className="h-11 px-4" onClick={() => { setAviso(""); setGastoAbierto(true); }}>
+    <Button type="button" className="h-11 px-4" onClick={() => { setGastoAbierto(true); }}>
       <Plus className="h-[18px] w-[18px]" aria-hidden /> Cargar gasto
     </Button>
   );
-  const avisoVista = aviso && <p role="status" className="rounded-md border border-success-soft bg-success-tint p-3 text-[14px] text-success-text">{aviso}</p>;
   const errorVista = error && (
     <div role="alert" className="rounded-lg border bg-background p-8 text-center">
       <p className="texto-nombre">No pudimos cargar las finanzas</p>
@@ -407,11 +406,10 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
           <div className="min-w-0"><h1 className="titulo-pagina">Finanzas</h1><p className="mt-1 text-[15px] text-text-2">Cargá los gastos y cerrá la caja</p></div>
           {botonGasto}
         </header>
-        {avisoVista}
         {error && !carga ? errorVista : !carga ? <div className="space-y-4" role="status" aria-label="Cargando"><Esqueleto className="h-28" /><Esqueleto className="h-48" /></div> : (
           <>
             <Tarjeta titulo="Caja" extra={<span className="rounded-full bg-success-tint px-2.5 py-0.5 text-[12px] font-semibold text-success-text">{abiertaDesde(carga.caja)}</span>}
-              accion={<Button type="button" variant="outline" className="h-10" onClick={() => { setAviso(""); setCierreAbierto(true); }}>Cerrar caja</Button>}>
+              accion={<Button type="button" variant="outline" className="h-10" onClick={() => { setCierreAbierto(true); }}>Cerrar caja</Button>}>
               <p className="text-[14px] text-text-2">Al cerrar, contá el efectivo y anotalo. Lo que debería haber lo ve el dueño.</p>
             </Tarjeta>
             <Tarjeta titulo="Mis gastos de hoy">
@@ -444,7 +442,6 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
           {botonGasto}
         </div>
       </header>
-      {avisoVista}
 
       {error && !d ? errorVista : !d ? (
         <div className="space-y-4" role="status" aria-label="Cargando"><div className="grid grid-cols-2 gap-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Esqueleto key={i} className="h-28" />)}</div><Esqueleto className="h-64" /></div>
@@ -460,7 +457,7 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
             <Tarjeta titulo="Caja" extra={<span className="rounded-full bg-success-tint px-2.5 py-0.5 text-[12px] font-semibold text-success-text">{abiertaDesde(d.caja)}</span>}
-              accion={<Button type="button" variant="outline" className="h-10" onClick={() => { setAviso(""); setCierreAbierto(true); }}>Cerrar caja</Button>}>
+              accion={<Button type="button" variant="outline" className="h-10" onClick={() => { setCierreAbierto(true); }}>Cerrar caja</Button>}>
               <Fila izq={d.caja.primera ? "Con qué abrió" : "Quedó del cierre anterior"} der={guaranies(d.caja.opening)} />
               <Fila izq={<>+ Cobros en efectivo <span className="text-text-3">({d.caja.cashInCount})</span></>} der={guaranies(d.caja.cashIn)} />
               <Fila izq={<>− Gastos pagados con efectivo de la caja <span className="text-text-3">({d.caja.cashOutCount})</span></>} der={guaranies(d.caja.cashOut)} />
@@ -478,8 +475,8 @@ export function FinanzasCliente({ modo, initialDate }: { modo: "total" | "carga"
             </Tarjeta>
           </div>
 
-          <Tarjeta titulo="Gastos" accion={<button type="button" onClick={() => { setAviso(""); setGastoAbierto(true); }} className={cn("text-[14px] font-semibold text-brand-text hover:underline", FOCO)}>+ Cargar gasto</button>}>
-            <TablaGastos gastos={d.gastos} conFecha={period !== "today"} onAnular={(g) => { setAviso(""); setAnulando(g); }} />
+          <Tarjeta titulo="Gastos" accion={<button type="button" onClick={() => { setGastoAbierto(true); }} className={cn("text-[14px] font-semibold text-brand-text hover:underline", FOCO)}>+ Cargar gasto</button>}>
+            <TablaGastos gastos={d.gastos} conFecha={period !== "today"} onAnular={(g) => { setAnulando(g); }} />
           </Tarjeta>
 
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">

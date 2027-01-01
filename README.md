@@ -1,8 +1,8 @@
 # Barberia System
 
-Sistema de turnos para barberías (y después otros rubros): agenda por profesional, clientes, cobros, equipo con roles y WhatsApp con IA. Cada negocio maneja su agenda y sus clientes; los clientes reservan por WhatsApp (y más adelante por una página web).
+Sistema de turnos para barberías (y después otros rubros): agenda por profesional, clientes, cobros, equipo con roles y WhatsApp con IA. Cada negocio maneja su agenda y sus clientes; los clientes reservan por la página web del negocio o por WhatsApp.
 
-Versión actual: **v0.3**, con las Partes 1 a 3 del plan (diseño Piedra, rendimiento, roles) sobre la base de agenda, reservas, atenciones y cobros.
+Versión actual: **v1.0**. Qué trae y qué queda para después: [docs/version-1.0.md](docs/version-1.0.md).
 
 ## Qué hay en este repo
 

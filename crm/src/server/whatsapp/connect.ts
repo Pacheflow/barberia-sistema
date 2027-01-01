@@ -305,6 +305,20 @@ function registrationError(err: unknown, context: string): WebhookRegistration {
       message: `${context}: el token no tiene el permiso whatsapp_business_management sobre esta cuenta.`,
     };
   }
+  // Visto con Meta real (Fase 6B): para aceptar el override del número, la
+  // APP tiene que tener su propio webhook con el campo «messages» suscrito.
+  // Eso solo se hace en el panel de la app; se explica en vez de repetir el
+  // inglés de Meta.
+  if (/must be subscribed to receive messages/i.test(err.message)) {
+    return {
+      ok: false,
+      code: "meta_error",
+      message:
+        `${context}: antes, en el panel de tu app de Meta (WhatsApp → Configuración → Webhook), ` +
+        "pegá la URL del webhook y el verify token que ves acá, tocá «Verificar y guardar» y " +
+        "suscribí el campo «messages». Después tocá «Registrar en Meta».",
+    };
+  }
   return { ok: false, code: "meta_error", message: `${context}: ${err.message}` };
 }
 

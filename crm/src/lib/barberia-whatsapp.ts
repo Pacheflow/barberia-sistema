@@ -4,11 +4,12 @@ export function leerBotonBarberia(id: string | undefined) {
   const m = /^barberia:v1:(confirm|back):(bi_[a-zA-Z0-9_]+):([a-f0-9]{64})$/.exec(id);
   return m ? { action: m[1] as "confirm" | "back", intentId: m[2]!, token: m[3]! } : null;
 }
-export function botonesBarberia(intentId: string, token: string, summary: string) {
+export function botonesBarberia(intentId: string, token: string, summary: string, purpose?: string) {
   if (!/^bi_[a-zA-Z0-9_]+$/.test(intentId) || !/^[a-f0-9]{64}$/.test(token) || summary.length > 900) throw Error("Propuesta no representable");
-  return { type: "button", body: { text: summary + "\nRevisá la propuesta; todavía no está confirmada." }, action: { buttons: [
-    { type: "reply", reply: { id: `barberia:v1:confirm:${intentId}:${token}`, title: "Confirmar" } },
-    { type: "reply", reply: { id: `barberia:v1:back:${intentId}:${token}`, title: "Volver" } },
+  const [si, no] = purpose === "cancel" ? ["Sí, cancelar", "No, dejarlo"] : ["Confirmar", "Cambiar"];
+  return { type: "button", body: { text: summary }, action: { buttons: [
+    { type: "reply", reply: { id: `barberia:v1:confirm:${intentId}:${token}`, title: si } },
+    { type: "reply", reply: { id: `barberia:v1:back:${intentId}:${token}`, title: no } },
   ] } };
 }
 export function origenReserva(b: { entryKind?: string | null; creationChannel?: string | null; source?: string | null }) {
@@ -78,6 +79,21 @@ const fechaTurno = (d: Date, zona: string) =>
   new Intl.DateTimeFormat("es-PY", { timeZone: zona, weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(d);
 
 const lineaTurno = (t: TurnoMenu, zona: string) => `${t.servicio}${t.profesional ? ` con ${t.profesional}` : ""}, ${fechaTurno(t.inicio, zona)}`;
+
+/**
+ * El aviso por WhatsApp después de reservar desde la página (llegando desde
+ * el chat), con el botón a la página del turno para cambiarlo o cancelarlo.
+ */
+export function mensajeTurnoReservado(t: Omit<TurnoMenu, "url">, zona: string, url: string) {
+  const fecha = fechaTurno(t.inicio, zona);
+  const cuerpo = [
+    "✅ Tu turno quedó reservado",
+    `✂️ ${t.servicio}${t.profesional ? ` con ${t.profesional}` : ""}`,
+    `📅 ${fecha.charAt(0).toUpperCase()}${fecha.slice(1)}`,
+    "Podés cambiarlo o cancelarlo hasta 2 horas antes.",
+  ].join("\n");
+  return { interactive: botonEnlace(cuerpo, ROTULO_VER_TURNO, url), texto: `${cuerpo}\n[${ROTULO_VER_TURNO}]` };
+}
 
 /**
  * La respuesta a «Mis reservas». Un turno: botón directo a su página. Varios:

@@ -1,6 +1,6 @@
 {
   "name": "barberia-crm",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "description": "Panel web del sistema de turnos (agenda, clientes, cobros y WhatsApp)",
   "license": "MIT",
   "type": "module",
